@@ -1,0 +1,3816 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>项目管理系统</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#4f46e5;--primary-light:#6366f1;--primary-bg:#eef2ff;
+  --success:#059669;--success-bg:#ecfdf5;--warning:#d97706;--warning-bg:#fffbeb;
+  --danger:#dc2626;--danger-bg:#fef2f2;--info:#2563eb;--info-bg:#eff6ff;
+  --gray-50:#f9fafb;--gray-100:#f3f4f6;--gray-200:#e5e7eb;--gray-300:#d1d5db;
+  --gray-400:#9ca3af;--gray-500:#6b7280;--gray-600:#4b5563;--gray-700:#374151;
+  --gray-800:#1f2937;--gray-900:#111827;
+  --radius:8px;--shadow:0 1px 3px 0 rgba(0,0,0,0.1),0 1px 2px -1px rgba(0,0,0,0.1);
+  --shadow-md:0 4px 6px -1px rgba(0,0,0,0.1),0 2px 4px -2px rgba(0,0,0,0.1);
+  --shadow-lg:0 10px 15px -3px rgba(0,0,0,0.1),0 4px 6px -4px rgba(0,0,0,0.1);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:var(--gray-50);color:var(--gray-800);height:100vh;overflow:hidden}
+.app{display:flex;height:100vh}
+/* 侧边栏 */
+.sidebar{width:220px;background:var(--gray-900);color:#fff;display:flex;flex-direction:column;flex-shrink:0}
+.sidebar-header{padding:20px 16px;border-bottom:1px solid rgba(255,255,255,0.1)}
+.sidebar-header h1{font-size:18px;font-weight:700;letter-spacing:-0.5px}
+.sidebar-header .dingtalk-badge{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:4px 10px;border-radius:20px;font-size:11px;background:rgba(255,255,255,0.1);cursor:pointer;transition:background 0.2s}
+.sidebar-header .dingtalk-badge:hover{background:rgba(255,255,255,0.2)}
+.sidebar-header .dingtalk-badge.connected{background:#1677ff}
+.sidebar-user{padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;gap:10px}
+.sidebar-user .avatar{width:32px;height:32px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600}
+.sidebar-user .user-info{font-size:13px;line-height:1.4}
+.sidebar-user .user-role{font-size:11px;opacity:0.6}
+.sidebar-nav{flex:1;padding:8px 0;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;font-size:14px;color:rgba(255,255,255,0.65);transition:all 0.15s;border-left:3px solid transparent}
+.nav-item:hover{color:#fff;background:rgba(255,255,255,0.06)}
+.nav-item.active{color:#fff;background:rgba(255,255,255,0.1);border-left-color:var(--primary-light)}
+.nav-item svg{width:18px;height:18px;flex-shrink:0}
+/* 主内容 */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;background:#fff;border-bottom:1px solid var(--gray-200);flex-shrink:0}
+.topbar h2{font-size:18px;font-weight:600}
+.topbar-actions{display:flex;gap:8px}
+.content{flex:1;overflow-y:auto;padding:24px}
+/* 按钮 */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--radius);font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all 0.15s;white-space:nowrap}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-light)}
+.btn-success{background:var(--success);color:#fff;font-size:14px}
+.btn-success:hover{background:#047857}
+.btn-danger{background:var(--danger);color:#fff;font-size:14px}
+.btn-danger:hover{background:#b91c1c}
+.btn-outline{background:#fff;color:var(--gray-700);border:1px solid var(--gray-300)}
+.btn-outline:hover{background:var(--gray-50)}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-icon{width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
+/* 卡片 */
+.card{background:#fff;border-radius:var(--radius);border:1px solid var(--gray-200);box-shadow:var(--shadow)}
+.card-header{padding:16px 20px;border-bottom:1px solid var(--gray-100);display:flex;align-items:center;justify-content:space-between}
+.card-body{padding:20px}
+/* 项目卡片 */
+.project-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+.project-card{background:#fff;border-radius:var(--radius);border:1px solid var(--gray-200);padding:20px;cursor:pointer;transition:all 0.2s;position:relative}
+.project-card:hover{box-shadow:var(--shadow-md);border-color:var(--primary-light)}
+.project-card .card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+.project-card h3{font-size:16px;font-weight:600;color:var(--gray-900)}
+.project-card .amount{font-size:18px;font-weight:700;color:var(--primary)}
+.project-card .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:12px;color:var(--gray-500)}
+.project-card .meta-item{display:flex;align-items:center;gap:4px}
+.project-card .card-actions{display:flex;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--gray-100)}
+.subproject-btn{width:28px;height:28px;border-radius:50%;border:2px dashed var(--gray-300);background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;color:var(--gray-400);transition:all 0.2s}
+.subproject-btn:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-bg)}
+/* 状态标签 */
+.status-tag{padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;white-space:nowrap}
+.status-planning{background:#fef3c7;color:#92400e}
+.status-shooting{background:#dbeafe;color:#1e40af}
+.status-producing{background:#e0e7ff;color:#3730a3}
+.status-revising{background:#fce7f3;color:#9d174d}
+.status-done{background:#d1fae5;color:#065f46}
+.status-closed{background:#e5e7eb;color:#374151}
+/* 弹窗 */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100;display:flex;align-items:center;justify-content:center;animation:fadeIn 0.15s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{background:#fff;border-radius:12px;width:90%;max-width:700px;max-height:85vh;display:flex;flex-direction:column;box-shadow:var(--shadow-lg);animation:slideUp 0.2s}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-header{padding:16px 24px;border-bottom:1px solid var(--gray-200);display:flex;align-items:center;justify-content:space-between}
+.modal-header h3{font-size:16px;font-weight:600}
+.modal-close{width:32px;height:32px;border:none;background:transparent;cursor:pointer;font-size:20px;color:var(--gray-400);border-radius:6px;display:flex;align-items:center;justify-content:center}
+.modal-close:hover{background:var(--gray-100);color:var(--gray-700)}
+.modal-body{flex:1;overflow-y:auto;padding:24px}
+.modal-footer{padding:16px 24px;border-top:1px solid var(--gray-200);display:flex;justify-content:flex-end;gap:8px}
+/* 表单 */
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:13px;font-weight:500;color:var(--gray-700);margin-bottom:6px}
+.form-label .required{color:var(--danger)}
+.form-input,.form-select,.form-textarea{width:100%;padding:8px 12px;border:1px solid var(--gray-300);border-radius:var(--radius);font-size:13px;font-family:inherit;transition:border-color 0.15s;background:#fff}
+.form-input:focus,.form-select:focus,.form-textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-bg)}
+.form-textarea{resize:vertical;min-height:80px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+/* 多选下拉 */
+.multi-select{position:relative;width:100%}
+.multi-select-trigger{display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 12px;border:1px solid var(--gray-300);border-radius:var(--radius);font-size:13px;background:#fff;cursor:pointer;min-height:38px;user-select:none}
+.multi-select-trigger:hover{border-color:var(--primary)}
+.multi-select-placeholder{color:var(--gray-500);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;margin-right:8px}
+.multi-select-arrow{font-size:10px;color:var(--gray-500);flex-shrink:0}
+.multi-select-dropdown{display:none;position:absolute;top:100%;left:0;right:0;z-index:1000;background:#fff;border:1px solid var(--gray-300);border-radius:var(--radius);max-height:200px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,0.1)}
+.multi-select-dropdown.show{display:block}
+.multi-select-option{display:flex;align-items:center;gap:8px;padding:6px 12px;font-size:13px;cursor:pointer;margin:0}
+.multi-select-option:hover{background:var(--gray-100)}
+/* 归档 */
+.archived-badge{display:inline-flex;align-items:center;padding:1px 8px;border-radius:4px;font-size:10px;color:var(--gray-500);background:var(--gray-100)}
+.multi-select-option input[type=checkbox]{margin:0}
+/* 发票上传 */
+.invoice-upload-section{border-top:1px solid var(--gray-200)}
+.invoice-file-list{display:flex;flex-direction:column;gap:4px}
+.invoice-file-item{display:flex;align-items:center;justify-content:space-between;padding:4px 8px;background:var(--gray-100);border-radius:4px;font-size:12px}
+.invoice-file-item-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:8px}
+.invoice-file-item-remove{color:var(--danger);cursor:pointer;font-size:16px;margin-left:8px;line-height:1;flex-shrink:0}
+/* 表格 */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:10px 12px;background:var(--gray-50);font-weight:600;color:var(--gray-600);font-size:12px;text-transform:uppercase;letter-spacing:0.5px;border-bottom:2px solid var(--gray-200)}
+td{padding:10px 12px;border-bottom:1px solid var(--gray-100)}
+tr:hover td{background:var(--gray-50)}
+/* 费用明细表 */
+.cost-table input{width:100%;padding:6px 8px;border:1px solid var(--gray-200);border-radius:4px;font-size:12px}
+.cost-table .row-actions{display:flex;gap:4px}
+/* 子项目 */
+.subprojects{margin-left:20px;border-left:2px solid var(--primary-bg);padding-left:16px;margin-top:10px}
+.subproject-item{background:var(--gray-50);border-radius:6px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;transition:all 0.15s}
+.subproject-item:hover{background:var(--primary-bg);border:1px solid var(--primary-light)}
+.subproject-item .sp-name{font-weight:600;color:var(--primary);font-size:14px}
+.subproject-item .sp-meta{font-size:12px;color:var(--gray-500);margin-top:4px;display:flex;gap:12px;flex-wrap:wrap}
+.subproject-item .sp-actions{display:flex;gap:6px;flex-shrink:0;margin-left:12px}
+.sp-progress-wrap{display:flex;align-items:center;gap:8px;margin-top:4px}
+.sp-progress-bar{width:80px;height:6px;background:var(--gray-200);border-radius:3px;overflow:hidden}
+.sp-progress-bar .fill{height:100%;background:var(--success);border-radius:3px;transition:width 0.3s}
+.sp-status-tag{padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600}
+.sp-status-pending{background:#fef3c7;color:#92400e}
+.sp-status-progress{background:#dbeafe;color:#1e40af}
+.sp-status-done{background:#d1fae5;color:#065f46}
+/* 子项目详情弹窗 */
+.sp-detail-body{max-height:60vh;overflow-y:auto;padding:0}
+.sp-detail-section{padding:16px 20px;border-bottom:1px solid var(--gray-100)}
+.sp-detail-section:last-child{border-bottom:none}
+.sp-detail-section h4{font-size:13px;font-weight:600;color:var(--gray-500);text-transform:uppercase;margin-bottom:10px}
+.sp-field-row{display:flex;gap:12px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.sp-field-row label{font-size:12px;color:var(--gray-500);min-width:60px;white-space:nowrap}
+.sp-field-row input,.sp-field-row select{padding:6px 10px;border:1px solid var(--gray-300);border-radius:4px;font-size:13px;flex:1;min-width:120px}
+.sp-field-row textarea{width:100%;padding:6px 10px;border:1px solid var(--gray-300);border-radius:4px;font-size:13px;resize:vertical;min-height:60px}
+/* 评论 */
+.comment-section{margin-top:16px}
+.comment-list{max-height:300px;overflow-y:auto;margin-bottom:12px}
+.comment-item{padding:10px 12px;background:var(--gray-50);border-radius:6px;margin-bottom:8px}
+.comment-item .comment-author{font-weight:600;font-size:12px;color:var(--primary)}
+.comment-item .comment-time{font-size:11px;color:var(--gray-400);margin-left:8px}
+.comment-item .comment-text{font-size:13px;margin-top:4px}
+.comment-input-wrap{display:flex;gap:8px}
+.comment-input{flex:1;padding:8px 12px;border:1px solid var(--gray-300);border-radius:var(--radius);font-size:13px}
+/* 文件上传 */
+.file-upload-zone{border:2px dashed var(--gray-300);border-radius:8px;padding:20px;text-align:center;cursor:pointer;margin-top:8px;transition:all 0.2s}
+.file-upload-zone:hover{border-color:var(--primary);background:var(--primary-bg)}
+.file-list{margin-top:8px}
+.file-item{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--gray-50);border-radius:6px;margin-bottom:4px;font-size:13px}
+/* 工作日历 */
+.calendar-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--gray-200);border-radius:var(--radius);overflow:hidden}
+.calendar-day-header{text-align:center;padding:10px;font-weight:600;font-size:12px;background:var(--gray-50);border-bottom:1px solid var(--gray-200);color:var(--gray-500)}
+.calendar-day{min-height:90px;padding:6px;border-right:1px solid var(--gray-100);border-bottom:1px solid var(--gray-100);cursor:pointer;font-size:12px;transition:background 0.15s}
+.calendar-day:nth-child(7n){border-right:none}
+.calendar-day:hover{background:var(--primary-bg)}
+.calendar-day .day-num{font-weight:600;margin-bottom:4px}
+.calendar-day .day-event{padding:2px 6px;border-radius:3px;font-size:10px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calendar-day.other-month{opacity:0.3}
+.calendar-day.today{background:var(--primary-bg)}
+.day-participants{font-size:9px;color:var(--gray-400);margin-top:4px;line-height:1.3;word-break:break-all}
+/* 成员工时日历表格 */
+.work-calendar-table{width:100%;border-collapse:collapse;font-size:13px;min-width:800px}
+.work-calendar-table thead th{padding:12px 10px;background:var(--gray-50);border-bottom:2px solid var(--gray-200);font-weight:600;font-size:12px;color:var(--gray-500);text-align:center}
+.work-calendar-table thead th.wcal-weekend{background:#f0f4ff}
+.work-calendar-table tbody td{border-bottom:1px solid var(--gray-100);padding:0}
+.wcal-member-info{display:flex;align-items:flex-start;gap:8px;padding:8px 12px;min-width:180px;height:100%}
+.wcal-avatar{width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0}
+.wcal-member-text{flex:1;min-width:0}
+.wcal-member-name{font-weight:600;font-size:13px;color:var(--gray-800);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wcal-role-tag{padding:2px 6px;border-radius:4px;font-size:10px;font-weight:600}
+.wcal-role-admin{background:#fef3c7;color:#92400e}
+.wcal-role-manager{background:#dbeafe;color:#1e40af}
+.wcal-role-finance{background:#d1fae5;color:#065f46}
+.wcal-role-staff{background:#f3f4f6;color:#374151}
+.wcal-member-total{font-size:11px;color:var(--gray-500);margin-top:2px}
+.wcal-cell{text-align:center;vertical-align:top;padding:6px;cursor:pointer;transition:background 0.15s;min-width:90px}
+.wcal-cell:hover{background:var(--primary-bg)}
+.wcal-cell.wcal-weekend{background:#f0f4ff}
+.wcal-cell.wcal-today{border:1px dashed var(--primary);background:var(--primary-bg)}
+.wcal-bar{display:block;padding:4px 8px;border-radius:4px;color:#fff;font-size:11px;font-weight:600;white-space:nowrap;margin-bottom:3px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;transition:opacity 0.15s}
+.wcal-bar:hover{opacity:0.85}
+.wcal-bar-project{max-width:100%}
+.wcal-add-placeholder{width:28px;height:28px;border:1px dashed var(--primary);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:var(--primary);font-size:16px;font-weight:600;cursor:pointer;transition:all 0.15s}
+.wcal-add-placeholder:hover{background:var(--primary);color:#fff;border-style:solid}
+.wcal-total-cell{padding:8px 10px;font-size:12px;font-weight:600;color:var(--gray-700);text-align:center;min-width:60px}
+.wcal-arrow-cell{padding:8px 6px;text-align:center;min-width:30px}
+.wcal-arrow{color:var(--gray-400);font-size:14px;cursor:pointer}
+.wcal-arrow:hover{color:var(--primary)}
+.wcal-day-name{font-size:10px;font-weight:400;color:var(--gray-400);margin-top:2px}
+.wcal-month-today{background:var(--primary-bg)!important}
+/* 权限管理 */
+.permission-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.permission-card{background:#fff;border-radius:var(--radius);border:1px solid var(--gray-200);padding:16px}
+.perm-module{padding:6px 0;border-bottom:1px solid var(--gray-100)}
+.perm-module:last-child{border-bottom:none}
+.perm-main{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--gray-700);cursor:pointer}
+.perm-subs{margin:4px 0 4px 22px;display:flex;flex-wrap:wrap;gap:4px 16px}
+.perm-sub{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--gray-500);cursor:pointer}
+.perm-sub:hover{color:var(--gray-700)}
+.role-badge{padding:4px 10px;border-radius:10px;font-size:11px;font-weight:600;display:inline-block}
+.role-admin{background:#fef3c7;color:#92400e}
+.role-manager{background:#dbeafe;color:#1e40af}
+.role-finance{background:#d1fae5;color:#065f46}
+.role-staff{background:#f3f4f6;color:#374151}
+/* 审批状态标签 */
+.expense-status{padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600}
+.status-pending{background:#fef3c7;color:#92400e}
+.status-approved{background:#d1fae5;color:#065f46}
+.status-rejected{background:#fef2f2;color:#dc2626}
+/* 响应式 */
+@media(max-width:768px){
+  .sidebar{width:60px}
+  .sidebar-header h1,.sidebar-user .user-info,.nav-item span{display:none}
+  .nav-item{justify-content:center;padding:10px}
+  .project-grid{grid-template-columns:1fr}
+  .form-row{grid-template-columns:1fr}
+  .modal{width:95%;max-width:95%}
+}
+/* 搜索框 */
+.search-box{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#fff;border:1px solid var(--gray-300);border-radius:var(--radius);width:240px}
+.search-box input{border:none;outline:none;font-size:13px;flex:1;background:transparent}
+.search-box svg{color:var(--gray-400);width:16px;height:16px}
+/* 空状态 */
+.empty-state{text-align:center;padding:60px 20px;color:var(--gray-400)}
+.empty-state svg{width:64px;height:64px;margin-bottom:16px;opacity:0.3}
+.empty-state p{font-size:14px}
+/* 响应式布局 - 补充分页 */
+.pagination{display:flex;gap:4px;justify-content:center;margin-top:16px}
+.pagination button{padding:6px 12px;border:1px solid var(--gray-200);background:#fff;border-radius:4px;cursor:pointer;font-size:13px}
+.pagination button.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+/* Toast */
+.toast{position:fixed;top:20px;right:20px;padding:12px 20px;border-radius:8px;color:#fff;font-size:13px;font-weight:500;z-index:200;animation:slideIn 0.3s;box-shadow:var(--shadow-lg)}
+.toast.success{background:var(--success)}
+.toast.error{background:var(--danger)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.login-overlay{position:fixed;inset:0;background:linear-gradient(135deg,#1e1e2e,#2d2d4a);display:flex;align-items:center;justify-content:center;z-index:9999}.login-card{background:#fff;border-radius:16px;padding:40px 36px;width:380px;box-shadow:0 20px 60px rgba(0,0,0,0.3);text-align:center}.login-card h2{margin-bottom:8px;color:#1e1e2e}.login-card .subtitle{color:#6b7280;font-size:13px;margin-bottom:28px}.login-form{display:flex;flex-direction:column;gap:14px}.login-input{width:100%;padding:12px 16px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;outline:none;transition:border 0.2s}.login-input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,0.1)}.login-input::placeholder{color:#9ca3af}.login-error{color:var(--danger);font-size:12px;text-align:left;padding:2px 4px;display:none}.login-btn{width:100%;padding:12px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;transition:background 0.2s}.login-btn:hover{background:var(--primary-light)}.logout-btn{background:none;border:none;color:#9ca3af;cursor:pointer;font-size:12px;margin-top:4px;padding:0;text-decoration:underline}.logout-btn:hover{color:var(--danger)}.nav-item.hidden-nav{display:none !important}.change-pwd-link{font-size:11px;color:var(--primary);cursor:pointer;margin-left:6px;text-decoration:underline}.change-pwd-link:hover{color:var(--primary-light)}
+</style>
+</head>
+<body>
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-card">
+    <h2>项目管理系统</h2>
+    <div class="subtitle">请输入您的登录信息</div>
+    <div class="login-form">
+      <input type="text" id="loginName" class="login-input" placeholder="请输入中文姓名" autocomplete="off">
+      <input type="password" id="loginPass" class="login-input" placeholder="请输入密码" autocomplete="off">
+      <div class="login-error" id="loginError" style="display:none"></div>
+      <button class="login-btn" id="loginSubmitBtn" onclick="handleLogin()">登 录</button>
+    </div>
+  </div>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h1>项目管理系统</h1>
+      <div class="dingtalk-badge" id="dingtalkBtn" onclick="toggleDingtalk()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-5l-4 2.5 4 2.5zm6 0l-4-2.5v-5l4 2.5z"/></svg>
+        <span id="dingtalkText">连接钉钉</span>
+      </div>
+    </div>
+    <div class="sidebar-user">
+      <div class="avatar" id="currentAvatar">管</div>
+      <div class="user-info">
+        <div id="currentUser">管理员</div>
+        <div class="user-role" id="currentRole">超级管理员</div>
+        <button class="logout-btn" id="logoutBtn" title="切换用户">切换用户</button>
+        <span class="change-pwd-link" id="changePwdLink" onclick="showChangePassword()">修改密码</span>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-item active" onclick="switchTab('projects')" id="nav-projects">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        <span>项目管理</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('archives')" id="nav-archives">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+        <span>归档项目</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('expenses')" id="nav-expenses">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        <span>报销管理</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('salary')" id="nav-salary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        <span>工资统计</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('calendar')" id="nav-calendar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>成员工时日历</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('permissions')" id="nav-permissions">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>权限管理</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('settings')" id="nav-settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>系统设置</span>
+      </div>
+    </nav>
+    
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <h2 id="pageTitle">项目管理</h2>
+      <div class="topbar-actions" id="topbarActions"></div>
+    </div>
+    <div class="content" id="content"></div>
+  </main>
+</div>
+<div id="toastContainer"></div>
+<div id="modalContainer"></div>
+
+<script>
+// ============ 数据存储 ============
+const STORAGE_KEY = 'pm_system_data';
+
+function getDefaultData() {
+  return {
+    dingtalkConnected: false,
+    dingtalkUser: null,
+    currentUser: { name: '管理员', role: 'admin' },
+    personnel: [
+      { id: 'p1', name: '傅嘉杰', role: 'admin', password: '123456' },
+      { id: 'p2', name: '林佳卿', role: 'admin', password: '123456' }
+    ],
+    roles: [
+      { id: 'admin', name: '超级管理员', permissions: ['projects','projects:subprojects','expenses','expenses:submit','expenses:view_own','expenses:approvals','salary','salary:own','calendar','permissions','settings'] },
+      { id: 'manager', name: '项目经理', permissions: ['projects','projects:subprojects','expenses','expenses:submit','expenses:view_own','expenses:approvals','salary','calendar'] },
+      { id: 'finance', name: '财务', permissions: ['expenses','expenses:submit','expenses:view_own','expenses:approvals','salary'] },
+      { id: 'staff', name: '普通员工', permissions: ['calendar','expenses:submit','expenses:view_own','salary:own'] }
+    ],
+    projects: [],
+    expenses: [],
+    nextIds: { project: 1, expense: 1, personnel: 3 }
+  };
+}
+
+function loadData() {
+  try {
+    // 优先读取页面内嵌数据（用于跨浏览器部署）
+    const el = document.getElementById('app-data');
+    if (el && el.textContent.trim()) {
+      const embedded = JSON.parse(el.textContent);
+      if (embedded && embedded.projects && embedded.projects.length > 0) {
+        return embedded;
+      }
+    }
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : getDefaultData();
+  } catch(e) {
+    return getDefaultData();
+  }
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+let APP = loadData();
+// 迁移：确保所有人员有密码字段
+if (APP.personnel) {
+  APP.personnel.forEach(p => {
+    if (!p.password) p.password = '123456';
+  });
+}
+// 迁移旧子项目数据结构
+if (APP.projects) {
+  APP.projects.forEach(p => {
+    if (!p.hasOwnProperty('archived')) p.archived = false;
+    if (p.subProjects) {
+      p.subProjects.forEach(sp => {
+        if (!sp.hasOwnProperty('leader')) sp.leader = '';
+        if (!sp.hasOwnProperty('participants')) sp.participants = [];
+        if (!sp.hasOwnProperty('budget')) sp.budget = 0;
+        if (!sp.hasOwnProperty('progress')) sp.progress = 0;
+        if (!sp.hasOwnProperty('status')) sp.status = 'pending';
+        if (!sp.hasOwnProperty('files')) sp.files = [];
+        if (!sp.hasOwnProperty('comments')) sp.comments = [];
+      });
+    }
+  });
+}
+// 迁移：初始化工时数据结构
+if (!APP.workHours) {
+  APP.workHours = {};
+  const today = new Date();
+  const monday = new Date(today);
+  const dayOfWeek = today.getDay();
+  const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  monday.setDate(today.getDate() + diff);
+  monday.setHours(0,0,0,0);
+  const fmt = d => d.getFullYear()+'-'+(d.getMonth()+1).toString().padStart(2,'0')+'-'+d.getDate().toString().padStart(2,'0');
+  const sampleData = {
+    p1: { 
+      [fmt(new Date(monday.getTime()+0*86400000))]: [{ hours:4, projectId: 'proj1', note:'企业宣传片拍摄' }], 
+      [fmt(new Date(monday.getTime()+1*86400000))]: [{ hours:3, projectId: 'proj2', note:'产品发布会准备' }], 
+      [fmt(new Date(monday.getTime()+3*86400000))]: [{ hours:1, projectId: 'proj1', note:'企业宣传片后期' }] 
+    },
+    p2: { 
+      [fmt(new Date(monday.getTime()+1*86400000))]: [{ hours:3, projectId: 'proj1', note:'' }], 
+      [fmt(new Date(monday.getTime()+2*86400000))]: [{ hours:4, projectId: 'proj1', note:'' }], 
+      [fmt(new Date(monday.getTime()+4*86400000))]: [{ hours:2, projectId: 'proj2', note:'' }], 
+      [fmt(new Date(monday.getTime()+5*86400000))]: [{ hours:4, projectId: 'proj2', note:'' }] 
+    },
+    p5: { 
+      [fmt(new Date(monday.getTime()+2*86400000))]: [{ hours:2, projectId: 'proj3', note:'' }], 
+      [fmt(new Date(monday.getTime()+4*86400000))]: [{ hours:1, projectId: 'proj3', note:'' }], 
+      [fmt(new Date(monday.getTime()+5*86400000))]: [{ hours:3, projectId: 'proj3', note:'' }] 
+    },
+    p3: { 
+      [fmt(new Date(monday.getTime()+1*86400000))]: [{ hours:3, projectId: 'proj1', note:'' }], 
+      [fmt(new Date(monday.getTime()+2*86400000))]: [{ hours:2, projectId: 'proj1', note:'' }] 
+    },
+    p4: { 
+      [fmt(new Date(monday.getTime()+0*86400000))]: [{ hours:2, projectId: 'proj2', note:'' }], 
+      [fmt(new Date(monday.getTime()+3*86400000))]: [{ hours:3, projectId: 'proj2', note:'' }], 
+      [fmt(new Date(monday.getTime()+4*86400000))]: [{ hours:3, projectId: 'proj2', note:'' }] 
+    }
+  };
+  Object.assign(APP.workHours, sampleData);
+}
+const STATUS_MAP = {
+  planning: { label: '策划中', cls: 'status-planning' },
+  shooting: { label: '拍摄中', cls: 'status-shooting' },
+  producing: { label: '制作中', cls: 'status-producing' },
+  revising: { label: '修改中', cls: 'status-revising' },
+  done: { label: '已完成', cls: 'status-done' },
+  closed: { label: '已结项', cls: 'status-closed' }
+};
+
+function getPerson(id) { return APP.personnel.find(p => p.id === id); }
+function getPersonName(id) { const p = getPerson(id); return p ? p.name : '未知'; }
+function getProject(id) { return APP.projects.find(p => p.id === id); }
+function getRole(id) { return APP.roles.find(r => r.id === id); }
+
+function save() { saveData(APP); updateEmbeddedData(); }
+
+function updateEmbeddedData() {
+  const el = document.getElementById('app-data');
+  if (el) el.textContent = JSON.stringify(APP);
+}
+
+function exportSite() {
+  updateEmbeddedData();
+  const html = new XMLSerializer().serializeToString(document);
+  const blob = new Blob(['<!DOCTYPE html>\n' + html], { type: 'text/html' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'index.html';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('已导出 index.html，放入项目文件夹后 git push 即可');
+}
+
+function showToast(msg, type='success') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(() => el.remove(), 2500);
+}
+
+function generateId(prefix) {
+  const key = prefix === 'proj' ? 'project' : prefix === 'exp' ? 'expense' : 'personnel';
+  return prefix + (APP.nextIds[key]++);
+}
+
+// ============ 钉钉模拟 ============
+function toggleDingtalk() {
+  if (APP.dingtalkConnected) {
+    APP.dingtalkConnected = false;
+    APP.dingtalkUser = null;
+    save();
+    updateDingtalkUI();
+    showToast('已断开钉钉连接');
+  } else {
+    APP.dingtalkConnected = true;
+    APP.dingtalkUser = { name: APP.currentUser?.name || '管理员', userId: 'admin001' };
+    save();
+    updateDingtalkUI();
+    updateUserUI();
+    showToast('钉钉连接成功');
+  }
+}
+
+function updateDingtalkUI() {
+  const badge = document.getElementById('dingtalkBtn');
+  const text = document.getElementById('dingtalkText');
+  if (APP.dingtalkConnected) {
+    badge.classList.add('connected');
+    text.textContent = '钉钉已连接';
+  } else {
+    badge.classList.remove('connected');
+    text.textContent = '连接钉钉';
+  }
+}
+
+function updateUserUI() {
+  if (!APP.currentUser) {
+    document.getElementById('currentUser').textContent = '未登录';
+    document.getElementById('currentAvatar').textContent = '?';
+    document.getElementById('currentRole').textContent = '';
+    return;
+  }
+  document.getElementById('currentUser').textContent = APP.currentUser.name;
+  document.getElementById('currentAvatar').textContent = APP.currentUser.name.charAt(0);
+  const role = getRole(APP.currentUser.role);
+  document.getElementById('currentRole').textContent = role ? role.name : '未知';
+}
+
+// ============ 权限检查 ============
+function hasAccess(module) {
+  if (!APP.currentUser) return false;
+  const role = getRole(APP.currentUser.role);
+  if (!role) return false;
+  if (role.id === 'admin') return true;
+  return role.permissions.includes(module);
+}
+
+// ============ 导航 ============
+let currentTab = 'projects';
+
+function switchTab(tab) {
+  const canAccess = hasAccess(tab)
+    || (tab === 'salary' && hasAccess('salary:own'))
+    || (tab === 'expenses' && (hasAccess('expenses:submit') || hasAccess('expenses:view_own') || hasAccess('expenses:approvals')));
+  if (!canAccess) {
+    showToast('无权限访问此模块');
+    return;
+  }
+  currentTab = tab;
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('nav-' + tab).classList.add('active');
+
+  const titles = { projects:'项目管理', archives:'归档项目', expenses:'报销管理', salary:'工资统计', calendar:'成员工时日历', permissions:'权限管理', settings:'系统设置' };
+  document.getElementById('pageTitle').textContent = titles[tab] || '项目管理';
+
+  const topbar = document.getElementById('topbarActions');
+  if (tab === 'projects') {
+    topbar.innerHTML = '<button class="btn btn-primary" onclick="openProjectModal()">+ 新建项目</button>';
+  } else if (tab === 'expenses') {
+    topbar.innerHTML = '<button class="btn btn-primary" onclick="openExpenseModal()">+ 提交报销</button>';
+  } else {
+    topbar.innerHTML = '';
+  }
+
+  renderContent();
+}
+
+function renderContent() {
+  switch(currentTab) {
+    case 'projects': renderProjects(); break;
+    case 'archives': renderArchives(); break;
+    case 'expenses': renderExpenses(); break;
+    case 'salary': renderSalary(); break;
+    case 'calendar': renderCalendar(); break;
+    case 'permissions': renderPermissions(); break;
+    case 'settings': renderSettings(); break;
+  }
+}
+
+// ============ 项目管理 ============
+function renderProjects() {
+  const activeProjects = APP.projects.filter(p => !p.archived);
+  const html = `
+    <div class="project-grid">
+      ${activeProjects.map(p => renderProjectCard(p)).join('')}
+    </div>
+    ${activeProjects.length === 0 ? '<div class="empty-state"><p>暂无进行中的项目，点击上方按钮创建第一个项目</p></div>' : ''}
+  `;
+  document.getElementById('content').innerHTML = html;
+}
+
+function renderProjectCard(p) {
+  const st = STATUS_MAP[p.status] || STATUS_MAP.planning;
+  return `
+    <div class="project-card" data-project-id="${p.id}" onclick="openProjectDetail('${p.id}')">
+      <div class="card-top">
+        <h3>${escapeHtml(p.name)}</h3>
+        <span class="status-tag ${st.cls}">${st.label}</span>
+      </div>
+      <div class="amount">¥${p.totalAmount.toLocaleString()}</div>
+      <div class="meta" style="margin-top:2px"><span style="font-size:11px;color:var(--gray-500)">项目总金额</span></div>
+      <div class="meta">
+        <span class="meta-item">负责人: ${getPersonName(p.leader)}</span>
+        <span class="meta-item">${p.startDate} ~ ${p.endDate}</span>
+        <span class="meta-item">${p.participants.length}人参与</span>
+        ${p.subProjects.length ? `<span class="meta-item">${p.subProjects.length}个子项目</span>` : ''}
+      </div>
+      <div class="card-actions" onclick="event.stopPropagation()">
+        <button class="btn btn-outline btn-sm" onclick="openProjectModal('${p.id}')">编辑</button>
+        <button class="btn btn-outline btn-sm subproject-btn" onclick="addSubProject('${p.id}')" title="添加子项目">+</button>
+        <button class="btn btn-outline btn-sm" style="color:var(--warning)" onclick="archiveProject('${p.id}')">归档</button>
+        <button class="btn btn-outline btn-sm" style="color:var(--danger)" onclick="deleteProject('${p.id}')">删除</button>
+      </div>
+    </div>
+  `;
+}
+
+function openProjectModal(editId) {
+  const p = editId ? getProject(editId) : null;
+  const title = p ? '编辑项目' : '新建项目';
+
+  const personnelOptions = APP.personnel.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+  const participantsOptions = APP.personnel.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+  const statusOptions = Object.entries(STATUS_MAP).map(([k,v]) => `<option value="${k}">${v.label}</option>`).join('');
+
+  const pLeader = p ? p.leader : '';
+  const pParticipants = p ? p.participants : [];
+  const pStatus = p ? p.status : 'planning';
+
+
+
+  const modal = document.getElementById('modalContainer');
+  modal.innerHTML = `
+    <div class="modal-overlay" onclick="closeModal(event)">
+      <div class="modal" onclick="event.stopPropagation()" style="max-width:800px">
+        <div class="modal-header">
+          <h3>${title}</h3>
+          <button class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label"><span class="required">*</span> 项目名称</label>
+              <input class="form-input" id="projName" value="${p ? escapeHtml(p.name) : ''}" placeholder="请输入项目名称">
+            </div>
+            <div class="form-group">
+              <label class="form-label"><span class="required">*</span> 项目总金额</label>
+              <input class="form-input" type="number" id="projAmount" value="${p ? p.totalAmount : ''}" placeholder="请输入金额">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">工时</label>
+              <input class="form-input" type="number" id="projWorkHours" value="${p ? (p.workHours || 0) : 0}" placeholder="请输入工时（小时）">
+            </div>
+            <div class="form-group">
+              <label class="form-label">项目负责人</label>
+              <select class="form-select" id="projLeader">
+                <option value="">请选择</option>
+                ${personnelOptions}
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">参与人员</label>
+              <div class="multi-select" id="projParticipants">
+                <div class="multi-select-trigger" onclick="toggleMultiSelect(this)">
+                  <span class="multi-select-placeholder">请选择参与人员</span>
+                  <span class="multi-select-arrow">▼</span>
+                </div>
+                <div class="multi-select-dropdown">
+                  ${participantsOptions.replace(/<option value="([^"]+)">([^<]+)<\/option>/g, '<label class="multi-select-option"><input type="checkbox" value="$1" onchange="updateMultiSelectLabel(this)" onclick="event.stopPropagation()"> $2</label>')}
+                </div>
+              </div>
+            </div>
+            <div class="form-group">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">启动时间</label>
+              <input class="form-input" type="date" id="projStart" value="${p ? p.startDate : ''}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">结束时间</label>
+              <input class="form-input" type="date" id="projEnd" value="${p ? p.endDate : ''}">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">状态</label>
+              <select class="form-select" id="projStatus">${statusOptions}</select>
+            </div>
+          </div>
+
+          <input type="hidden" id="projEditId" value="${editId || ''}">
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" onclick="closeModal()">取消</button>
+          <button class="btn btn-primary" onclick="saveProject()">保存</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // 设置选中值
+  if (pLeader) document.getElementById('projLeader').value = pLeader;
+  if (pStatus) document.getElementById('projStatus').value = pStatus;
+  const msContainer = document.getElementById('projParticipants');
+  if (msContainer && pParticipants.length) {
+    const checkboxes = msContainer.querySelectorAll('input[type=checkbox]');
+    checkboxes.forEach(cb => { if (pParticipants.includes(cb.value)) cb.checked = true; });
+    const trigger = msContainer.querySelector('.multi-select-trigger');
+    if (trigger) updateMultiSelectLabel(trigger);
+  }
+}
+
+// 多选下拉组件
+function toggleMultiSelect(trigger) {
+  const dropdown = trigger.parentElement.querySelector('.multi-select-dropdown');
+  const isOpen = dropdown.classList.contains('show');
+  // 关闭所有
+  document.querySelectorAll('.multi-select-dropdown.show').forEach(d => d.classList.remove('show'));
+  if (!isOpen) dropdown.classList.add('show');
+  event.stopPropagation();
+}
+function updateMultiSelectLabel(el) {
+  if (!el) return;
+  const container = el.closest ? el.closest('.multi-select') : null;
+  if (!container) return;
+  const trigger = container.querySelector('.multi-select-trigger');
+  if (!trigger) return;
+  const placeholder = trigger.querySelector('.multi-select-placeholder');
+  const checked = container.querySelectorAll('input[type=checkbox]:checked');
+  const names = Array.from(checked).map(cb => cb.parentElement.textContent.trim());
+  placeholder.textContent = names.length ? names.join('、') : '请选择参与人员';
+  placeholder.style.color = names.length ? 'var(--text)' : 'var(--gray-500)';
+}
+document.addEventListener('click', () => {
+  document.querySelectorAll('.multi-select-dropdown.show').forEach(d => d.classList.remove('show'));
+});
+
+function saveProject() {
+  const editId = document.getElementById('projEditId').value;
+  const name = document.getElementById('projName').value.trim();
+  const amount = parseFloat(document.getElementById('projAmount').value) || 0;
+  const workHours = parseFloat(document.getElementById('projWorkHours').value) || 0;
+  const leader = document.getElementById('projLeader').value;
+  const startDate = document.getElementById('projStart').value;
+  const endDate = document.getElementById('projEnd').value;
+  const status = document.getElementById('projStatus').value;
+  const msContainer = document.getElementById('projParticipants');
+  const checkedBoxes = msContainer ? msContainer.querySelectorAll('input[type=checkbox]:checked') : [];
+  const participants = Array.from(checkedBoxes).map(cb => cb.value);
+
+  if (!name) { showToast('请输入项目名称', 'error'); return; }
+
+  const projectData = {
+    name, totalAmount: amount, workHours, leader, participants, startDate, endDate, status
+  };
+
+  if (editId) {
+    const idx = APP.projects.findIndex(p => p.id === editId);
+    if (idx >= 0) {
+      APP.projects[idx] = { ...APP.projects[idx], ...projectData };
+    }
+  } else {
+    APP.projects.push({
+      id: generateId('proj'),
+      ...projectData,
+      archived: false,
+      subProjects: [],
+      comments: [],
+      files: []
+    });
+  }
+
+  save();
+  // 同步项目工时到日历
+  const savedProjectId = editId || (APP.projects.length > 0 ? APP.projects[APP.projects.length-1].id : null);
+  if (savedProjectId) syncProjectsToCalendar(savedProjectId, false);
+  // Sync project totalAmount → salary config actualTotal
+  const syncedPid = editId || (APP.projects.length > 0 ? APP.projects[APP.projects.length-1].id : null);
+  if (syncedPid) {
+    const savedCfg = localStorage.getItem('salary_cfg_' + syncedPid);
+    if (savedCfg) {
+      try {
+        const sc = JSON.parse(savedCfg);
+        sc.actualTotal = amount;
+        sc.budgetTotal = amount;
+        // Recalculate hourRoles from project workHours + all sub-project budgets
+        // Rule: main project workHours → each participant gets full amount
+        //       each sub-project budget → each participant gets full amount
+        //       person's total = main + sum of all sub-project hours
+        const personHours = {};
+        // Main project: each participant gets the full workHours
+        if (workHours > 0) {
+          participants.forEach(pid => {
+            const person = APP.personnel.find(m => m.id === pid);
+            if (person) {
+              personHours[person.name] = (personHours[person.name] || 0) + workHours;
+            }
+          });
+        }
+        // All sub-projects: each participant gets the full budget
+        const projObj = getProject(syncedPid);
+        if (projObj && projObj.subProjects) {
+          for (let sub of projObj.subProjects) {
+            if (sub.budget > 0 && sub.participants) {
+              sub.participants.forEach(pid => {
+                const person = APP.personnel.find(m => m.id === pid);
+                if (person) {
+                  personHours[person.name] = (personHours[person.name] || 0) + sub.budget;
+                }
+              });
+            }
+          }
+        }
+        // Rebuild hourRoles from personHours
+        if (!sc.hourRoles) sc.hourRoles = [];
+        const hourMap = {};
+        for (let hr of sc.hourRoles) hourMap[hr.name] = hr;
+        sc.hourRoles = [];
+        for (let [name, hours] of Object.entries(personHours)) {
+          const existing = hourMap[name];
+          sc.hourRoles.push({
+            name,
+            role: existing ? existing.role || '' : '',
+            unitPrice: existing ? existing.unitPrice || 0 : 0,
+            hours: Math.round(hours * 100) / 100
+          });
+        }
+        // Preserve any hourRoles that didn't come from this project's calculations
+        for (let hr of Object.values(hourMap)) {
+          if (!personHours[hr.name]) {
+            sc.hourRoles.push(hr);
+          }
+        }
+        localStorage.setItem('salary_cfg_' + syncedPid, JSON.stringify(sc));
+        syncSalaryToProjectParticipants(syncedPid, sc);
+      } catch(e) {}
+    }
+  }
+  closeModal();
+  renderProjects();
+  showToast(editId ? '项目已更新' : '项目已创建');
+}
+
+function deleteProject(id) {
+  if (!confirm('确定要删除该项目吗？项目下的子项目、评论和文件也将被删除。')) return;
+  APP.projects = APP.projects.filter(p => p.id !== id);
+  APP.expenses = APP.expenses.filter(e => e.projectId !== id);
+  save();
+  renderProjects();
+  showToast('项目已删除');
+}
+
+// ============ 归档管理 ============
+function archiveProject(id) {
+  const p = getProject(id);
+  if (!p) return;
+  p.archived = true;
+  p.archivedAt = new Date().toISOString().slice(0, 10);
+  save();
+  renderProjects();
+  showToast('「' + p.name + '」已归档');
+}
+
+function unarchiveProject(id) {
+  const p = getProject(id);
+  if (!p) return;
+  p.archived = false;
+  delete p.archivedAt;
+  save();
+  renderArchives();
+  showToast('「' + p.name + '」已恢复');
+}
+
+function renderArchives() {
+  const archivedProjects = APP.projects.filter(p => p.archived);
+  if (archivedProjects.length === 0) {
+    document.getElementById('content').innerHTML = '<div class="empty-state"><p>暂无归档项目</p></div>';
+    return;
+  }
+
+  let html = `
+    <div style="margin-bottom:16px;display:flex;gap:12px;align-items:center">
+      <span style="font-size:13px;font-weight:500">搜索：</span>
+      <input class="form-input" style="width:260px" id="archiveSearch" placeholder="输入项目名称搜索..." oninput="filterArchives()">
+    </div>
+    <div class="project-grid" id="archiveGrid">
+      ${archivedProjects.map(p => renderArchivedProjectCard(p)).join('')}
+    </div>
+  `;
+  document.getElementById('content').innerHTML = html;
+}
+
+function filterArchives() {
+  const keyword = (document.getElementById('archiveSearch')?.value || '').toLowerCase();
+  const archivedProjects = APP.projects.filter(p => p.archived);
+  const filtered = keyword
+    ? archivedProjects.filter(p => p.name.toLowerCase().includes(keyword) || (p.leader && getPersonName(p.leader).toLowerCase().includes(keyword)))
+    : archivedProjects;
+  const grid = document.getElementById('archiveGrid');
+  if (!grid) return;
+  if (filtered.length === 0) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--gray-400);padding:32px">没有匹配的归档项目</div>';
+    return;
+  }
+  grid.innerHTML = filtered.map(p => renderArchivedProjectCard(p)).join('');
+}
+
+function renderArchivedProjectCard(p) {
+  const st = STATUS_MAP[p.status] || STATUS_MAP.planning;
+  return `
+    <div class="project-card" data-project-id="${p.id}" onclick="openProjectDetail('${p.id}')">
+      <div class="card-top">
+        <div style="display:flex;align-items:center;gap:8px">
+          <h3>${escapeHtml(p.name)}</h3>
+          <span style="font-size:10px;color:var(--gray-400);background:var(--gray-100);padding:1px 6px;border-radius:4px">已归档</span>
+        </div>
+        <span class="status-tag ${st.cls}">${st.label}</span>
+      </div>
+      <div class="amount">¥${p.totalAmount.toLocaleString()}</div>
+      <div class="meta" style="margin-top:2px"><span style="font-size:11px;color:var(--gray-500)">项目总金额</span></div>
+      <div class="meta">
+        <span class="meta-item">负责人: ${getPersonName(p.leader)}</span>
+        <span class="meta-item">${p.startDate} ~ ${p.endDate}</span>
+        <span class="meta-item">${p.participants.length}人参与</span>
+        ${p.subProjects.length ? `<span class="meta-item">${p.subProjects.length}个子项目</span>` : ''}
+        ${p.archivedAt ? `<span class="meta-item" style="color:var(--gray-400)">归档于 ${p.archivedAt}</span>` : ''}
+      </div>
+      <div class="card-actions" onclick="event.stopPropagation()">
+        <button class="btn btn-outline btn-sm" onclick="openProjectModal('${p.id}')">编辑</button>
+        <button class="btn btn-success btn-sm" onclick="unarchiveProject('${p.id}')">恢复</button>
+        <button class="btn btn-outline btn-sm" style="color:var(--danger)" onclick="deleteProject('${p.id}')">删除</button>
+      </div>
+    </div>
+  `;
+}
+
+// ============ 项目详情 ============
+function openProjectDetail(id) {
+  const p = getProject(id);
+  if (!p) return;
+  const st = STATUS_MAP[p.status] || STATUS_MAP.planning;
+
+  let subHtml = '';
+  if (p.subProjects.length) {
+    subHtml = '<div class="subprojects">' + p.subProjects.map(sp => {
+      let leaderName = sp.leader ? getPersonName(sp.leader) : '';
+      let participantNames = (sp.participants||[]).map(getPersonName).join('、');
+      let prog = sp.progress || 0;
+      let statusMap = {'pending':'待开始','in-progress':'进行中','done':'已完成'};
+      let status = sp.status||'pending';
+      return `
+      <div class="subproject-item" onclick="openSubProjectDetail('${p.id}','${sp.id}')">
+        <div>
+          <div class="sp-name">${escapeHtml(sp.name)}</div>
+          <div class="sp-meta">
+            ${sp.startDate ? `<span>${sp.startDate} ~ ${sp.endDate||''}</span>` : ''}
+            ${leaderName ? `<span>负责人: ${escapeHtml(leaderName)}</span>` : ''}
+            <span class="sp-status-tag sp-status-${status==='in-progress'?'progress':status}">${statusMap[status]||status}</span>
+          </div>
+          ${participantNames ? `<div class="sp-meta" style="margin-top:2px">参与人: ${escapeHtml(participantNames)}</div>` : ''}
+          <div class="sp-progress-wrap"><div class="sp-progress-bar"><div class="fill" style="width:${prog}%"></div></div><span style="font-size:11px;color:var(--gray-500)">${prog}%</span></div>
+          ${sp.note ? `<div style="font-size:12px;color:var(--gray-500);margin-top:4px">${escapeHtml(sp.note)}</div>` : ''}
+        </div>
+        <div class="sp-actions" onclick="event.stopPropagation()">
+          <button class="btn btn-outline btn-sm" onclick="openSubProjectDetail('${p.id}','${sp.id}',true)">修改</button>
+          <button class="btn btn-outline btn-sm" style="color:var(--danger)" onclick="removeSubProject('${p.id}','${sp.id}')">删除</button>
+        </div>
+      </div>
+    `}).join('') + '</div>';
+  }
+
+  let commentHtml = '';
+  if (p.comments && p.comments.length) {
+    commentHtml = '<div class="comment-list">' + p.comments.map(c => `
+      <div class="comment-item">
+        <span class="comment-author">${escapeHtml(c.author)}</span>
+        <span class="comment-time">${c.time}</span>
+        <div class="comment-text">${escapeHtml(c.text)}</div>
+      </div>
+    `).join('') + '</div>';
+  }
+
+  let fileHtml = '';
+  if (p.files && p.files.length) {
+    fileHtml = '<div class="file-list">' + p.files.map(f => `
+      <div class="file-item">
+        <span>${escapeHtml(f.name)} (${f.size || '未知大小'})</span>
+        <button class="btn btn-outline btn-sm" style="color:var(--danger)" onclick="event.stopPropagation();removeFile('${p.id}','${f.id}')">删除</button>
+      </div>
+    `).join('') + '</div>';
+  }
+
+  document.getElementById('content').innerHTML = `
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header">
+        <div>
+          <h3 style="font-size:18px">${escapeHtml(p.name)}</h3>
+          <span class="status-tag ${st.cls}" style="margin-left:8px">${st.label}</span>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-outline btn-sm" onclick="goToSalaryStats('${p.id}')">费用统计</button>
+          <button class="btn btn-outline btn-sm" onclick="openProjectModal('${p.id}')">编辑</button>
+          <button class="btn btn-outline btn-sm" onclick="switchTab(${p.archived ? "'archives'" : "'projects'"})">返回列表</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px">
+          <div><span style="color:var(--gray-500);font-size:12px">项目总金额</span><br><strong style="font-size:18px;color:var(--primary)">¥${p.totalAmount.toLocaleString()}</strong></div>
+          <div><span style="color:var(--gray-500);font-size:12px">工时</span><br><strong>${p.workHours || 0} 小时</strong></div>
+          <div><span style="color:var(--gray-500);font-size:12px">负责人</span><br><strong>${getPersonName(p.leader)}</strong></div>
+          <div><span style="color:var(--gray-500);font-size:12px">参与人员</span><br><strong>${p.participants.map(getPersonName).join('、') || '-'}</strong></div>
+          <div><span style="color:var(--gray-500);font-size:12px">时间</span><br><strong>${p.startDate} ~ ${p.endDate}</strong></div>
+        </div>
+        <div style="margin-top:16px">
+          <h4 style="margin-bottom:8px;font-size:14px">
+            子项目
+            <button class="btn btn-outline btn-sm subproject-btn" style="display:inline-flex;margin-left:8px;width:24px;height:24px" onclick="addSubProject('${p.id}')" title="添加子项目">+</button>
+          </h4>
+          ${subHtml || '<p style="color:var(--gray-400);font-size:13px">暂无子项目</p>'}
+        </div>
+      </div>
+    </div>
+
+    ${(() => {
+      const whItems = collectProjectWorkHours(p.id);
+      const totalWh = whItems.reduce((sum, item) => sum + (item.hours || 0), 0);
+      let whHtml = '';
+      whHtml = `
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header">
+        <h3 style="font-size:16px">工时明细 <span style="color:var(--gray-500);font-weight:normal;font-size:14px">共 ${totalWh}小时</span></h3>
+        <button class="btn btn-primary btn-sm" onclick="addNewWorkHour('${p.id}')">+ 新增</button>
+      </div>
+      <div class="card-body">
+        ${whItems.length > 0 ? `
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead>
+            <tr style="background:var(--gray-50);text-align:left">
+              <th style="padding:8px;border-bottom:1px solid var(--gray-200)">人员</th>
+              <th style="padding:8px;border-bottom:1px solid var(--gray-200)">日期</th>
+              <th style="padding:8px;border-bottom:1px solid var(--gray-200)">项目</th>
+              <th style="padding:8px;border-bottom:1px solid var(--gray-200);text-align:right">工时</th>
+              <th style="padding:8px;border-bottom:1px solid var(--gray-200)">开始日期</th>
+              <th style="padding:8px;border-bottom:1px solid var(--gray-200)">结束日期</th>
+              <th style="padding:8px;border-bottom:1px solid var(--gray-200)">备注</th>
+              <th style="padding:8px;border-bottom:1px solid var(--gray-200);text-align:center">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${whItems.map(item => `
+            <tr style="border-bottom:1px solid var(--gray-100)">
+              <td style="padding:6px 8px">${escapeHtml(getPersonName(item.personId))}</td>
+              <td style="padding:6px 8px">${item.dateKey}</td>
+              <td style="padding:6px 8px;color:var(--primary)">${escapeHtml(item.projectName)}</td>
+              <td style="padding:6px 8px;text-align:right;font-weight:600">${item.hours}h</td>
+              <td style="padding:6px 8px">${item.startDate}</td>
+              <td style="padding:6px 8px">${item.endDate}</td>
+              <td style="padding:6px 8px;color:var(--gray-500)">${escapeHtml(item.note)}</td>
+              <td style="padding:6px 8px;text-align:center">
+                <button class="btn btn-outline btn-sm" style="color:var(--danger);font-size:11px" onclick="event.stopPropagation();if(confirm('确定删除该条工时？删除后将同步清除日历中的对应记录。')){deleteCalendarWorkHour('${item.personId}','${item.dateKey}','${item.projectId}');openProjectDetail('${p.id}')}">删除</button>
+              </td>
+            </tr>
+            `).join('')}
+          </tbody>
+        </table>
+        ` : '<p style="color:var(--gray-400);font-size:13px;margin-bottom:12px">暂无工时记录</p>'}
+      </div>
+    </div>`;
+      return whHtml;
+    })()}
+
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header"><h3 style="font-size:16px">文件上传</h3></div>
+      <div class="card-body">
+        <div class="file-upload-zone" onclick="document.getElementById('fileInput_${p.id}').click()">
+          <p style="color:var(--gray-500)">点击或拖拽文件到此处上传（模拟）</p>
+          <input type="file" id="fileInput_${p.id}" style="display:none" onchange="handleFileUpload('${p.id}', this)" multiple>
+        </div>
+        ${fileHtml}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3 style="font-size:16px">回复评论</h3></div>
+      <div class="card-body">
+        ${commentHtml || '<p style="color:var(--gray-400);font-size:13px;margin-bottom:12px">暂无评论</p>'}
+        <div class="comment-input-wrap">
+          <input class="comment-input" id="commentInput_${p.id}" placeholder="输入评论内容...">
+          <button class="btn btn-primary" onclick="addComment('${p.id}')">发送</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function addSubProject(projectId) {
+  const name = prompt('请输入子项目名称：');
+  if (!name || !name.trim()) return;
+  const startDate = prompt('开始日期（如 2026-06-01）：', '');
+  const endDate = prompt('结束日期（如 2026-06-30）：', '');
+  const leader = prompt('负责人（输入人员编号，如 P001，多个用逗号分隔）：', '');
+  const participants = prompt('参与人（输入人员编号，多个用逗号分隔，如 P001,P002）：', '');
+  const note = prompt('备注（可选）：', '');
+
+  const p = getProject(projectId);
+  if (!p) return;
+  if (!p.subProjects) p.subProjects = [];
+  p.subProjects.push({
+    id: 'sp_' + Date.now(),
+    name: name.trim(),
+    startDate: startDate || '',
+    endDate: endDate || '',
+    note: note || '',
+    leader: leader ? leader.trim() : '',
+    participants: participants ? participants.split(',').map(s => s.trim()).filter(Boolean) : [],
+    budget: 0,
+    progress: 0,
+    status: 'pending',
+    files: [],
+    comments: []
+  });
+  save();
+  openProjectDetail(projectId);
+  showToast('子项目已添加');
+}
+
+function removeSubProject(projectId, subId) {
+  if (!confirm('确定删除该子项目？')) return;
+  const p = getProject(projectId);
+  if (!p) return;
+  p.subProjects = p.subProjects.filter(sp => sp.id !== subId);
+  save();
+  openProjectDetail(projectId);
+  showToast('子项目已删除');
+}
+
+function openSubProjectDetail(projectId, subId, editMode) {
+  const p = getProject(projectId);
+  if (!p) return;
+  const sp = p.subProjects.find(s => s.id === subId);
+  if (!sp) return;
+  if (!sp.files) sp.files = [];
+  if (!sp.comments) sp.comments = [];
+  if (!sp.participants) sp.participants = [];
+  let reading = !editMode;
+
+  function render() {
+    let statusMap = {'pending':'待开始','in-progress':'进行中','done':'已完成'};
+    let spStatus = sp.status||'pending';
+    let leaderName = sp.leader ? getPersonName(sp.leader) : '';
+    let participantNames = (sp.participants||[]).map(getPersonName).join('、');
+    let prog = sp.progress||0;
+
+    let fileHtml = '';
+    if (sp.files && sp.files.length) {
+      fileHtml = '<div class="file-list">' + sp.files.map(f => `
+        <div class="file-item">
+          <span>${escapeHtml(f.name)} (${f.size||'未知大小'})</span>
+          <button class="btn btn-outline btn-sm" style="color:var(--danger)" onclick="removeSubFile('${projectId}','${subId}','${f.id}')">删除</button>
+        </div>
+      `).join('') + '</div>';
+    }
+
+    let commentHtml = '';
+    if (sp.comments && sp.comments.length) {
+      commentHtml = '<div class="comment-list">' + sp.comments.map(c => `
+        <div class="comment-item">
+          <span class="comment-author">${escapeHtml(c.author)}</span>
+          <span class="comment-time">${c.time}</span>
+          <div class="comment-text">${c.text}</div>
+        </div>
+      `).join('') + '</div>';
+    }
+
+    let personOptions = APP.personnel.map(p => `<option value="${p.id}" ${(sp.leader===p.id)?'selected':''}>${p.name} (${p.id})</option>`).join('');
+    let participantOptions = APP.personnel.map(p => `<option value="${p.id}" ${(sp.participants||[])[0]===p.id?'selected':''}>${p.name} (${p.id})</option>`).join('');
+
+    document.getElementById('content').innerHTML = `
+    <div class="modal-overlay" onclick="closeSubProjectDetail('${projectId}')">
+    <div class="modal" style="max-width:680px" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 style="font-size:16px">${reading ? escapeHtml(sp.name) : '编辑子项目'}</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeSubProjectDetail('${projectId}')">关闭</button>
+      </div>
+      <div class="sp-detail-body">
+        <div class="sp-detail-section">
+          <h4>基本信息</h4>
+          ${reading ? `
+            <div class="sp-field-row"><label>名称</label><strong>${escapeHtml(sp.name)}</strong></div>
+            <div class="sp-field-row"><label>时间</label><span>${sp.startDate||'-'} ~ ${sp.endDate||'-'}</span></div>
+            <div class="sp-field-row"><label>负责人</label><span>${leaderName||'-'}</span></div>
+            <div class="sp-field-row"><label>参与人</label><span>${participantNames||'-'}</span></div>
+            <div class="sp-field-row"><label>工时</label><span>${(sp.budget||0).toLocaleString()} 小时</span></div>
+            <div class="sp-field-row"><label>进度</label><div class="sp-progress-wrap"><div class="sp-progress-bar"><div class="fill" style="width:${prog}%"></div></div><span style="font-size:12px">${prog}%</span></div></div>
+            <div class="sp-field-row"><label>状态</label><span class="sp-status-tag sp-status-${spStatus==='in-progress'?'progress':spStatus}">${statusMap[spStatus]||spStatus}</span></div>
+            ${sp.note ? `<div class="sp-field-row"><label>备注</label><span>${escapeHtml(sp.note)}</span></div>` : ''}
+            <div style="margin-top:10px"><button class="btn btn-outline btn-sm" onclick="openSubProjectDetail('${projectId}','${subId}',true)">编辑</button></div>
+          ` : `
+            <div class="sp-field-row"><label>名称</label><input id="sp_edit_name" value="${escapeHtml(sp.name)}"></div>
+            <div class="sp-field-row"><label>开始</label><input id="sp_edit_start" type="date" value="${sp.startDate||''}"></div>
+            <div class="sp-field-row"><label>结束</label><input id="sp_edit_end" type="date" value="${sp.endDate||''}"></div>
+            <div class="sp-field-row"><label>负责人</label><select id="sp_edit_leader"><option value="">-- 请选择 --</option>${personOptions}</select></div>
+            <div class="sp-field-row"><label>参与人</label><select id="sp_edit_parts"><option value="">-- 请选择 --</option>${participantOptions}</select></div>
+            <div class="sp-field-row"><label>工时</label><input id="sp_edit_budget" type="number" value="${sp.budget||0}"> 小时</div>
+            <div class="sp-field-row"><label>进度</label><input id="sp_edit_progress" type="number" min="0" max="100" value="${prog}" style="width:80px"> %</div>
+            <div class="sp-field-row"><label>状态</label><select id="sp_edit_status"><option value="pending" ${spStatus==='pending'?'selected':''}>待开始</option><option value="in-progress" ${spStatus==='in-progress'?'selected':''}>进行中</option><option value="done" ${spStatus==='done'?'selected':''}>已完成</option></select></div>
+            <div class="sp-field-row"><label>备注</label><textarea id="sp_edit_note">${escapeHtml(sp.note||'')}</textarea></div>
+            <div style="margin-top:10px;display:flex;gap:8px">
+              <button class="btn btn-primary btn-sm" id="sp_save_btn">保存</button>
+              <button class="btn btn-outline btn-sm" onclick="openSubProjectDetail('${projectId}','${subId}',false)">取消编辑</button>
+            </div>
+          `}
+        </div>
+
+        <div class="sp-detail-section">
+          <h4>附件</h4>
+          <div class="file-upload-zone" onclick="document.getElementById('spFileInput_${subId}').click()">
+            <p style="color:var(--gray-500)">点击或拖拽文件到此处上传（模拟）</p>
+            <input type="file" id="spFileInput_${subId}" style="display:none" onchange="handleSubFileUpload('${projectId}','${subId}', this)" multiple>
+          </div>
+          ${fileHtml}
+        </div>
+
+        <div class="sp-detail-section">
+          <h4>回复评论</h4>
+          ${commentHtml || '<p style="color:var(--gray-400);font-size:13px;margin-bottom:12px">暂无评论</p>'}
+          <div class="comment-input-wrap">
+            <input class="comment-input" id="spCommentInput_${subId}" placeholder="输入评论内容...">
+            <button class="btn btn-primary" onclick="addSubComment('${projectId}','${subId}')">发送</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    </div>
+    `;
+
+    if (!reading) {
+      document.getElementById('sp_save_btn').onclick = function() {
+        sp.name = document.getElementById('sp_edit_name').value.trim() || sp.name;
+        sp.startDate = document.getElementById('sp_edit_start').value;
+        sp.endDate = document.getElementById('sp_edit_end').value;
+        sp.leader = document.getElementById('sp_edit_leader').value;
+        let partVal = document.getElementById('sp_edit_parts').value;
+        sp.participants = partVal ? [partVal] : [];
+        sp.budget = parseFloat(document.getElementById('sp_edit_budget').value)||0;
+        sp.progress = Math.min(100, Math.max(0, parseInt(document.getElementById('sp_edit_progress').value)||0));
+        sp.status = document.getElementById('sp_edit_status').value;
+        sp.note = document.getElementById('sp_edit_note').value;
+        save();
+        // 同步子项目工时到日历（同步父项目，因为子项目工时都在父项目下）
+        syncProjectsToCalendar(projectId, false);
+        // Sync subproject work hours → salary hourRoles: unified recalculation
+        // Rule: main project workHours → each participant gets full amount
+        //       each sub-project budget → each participant gets full amount
+        //       person's total = main + sum of all sub-project hours
+        try {
+          const savedCfg = localStorage.getItem('salary_cfg_' + projectId);
+          if (savedCfg) {
+            const scc = JSON.parse(savedCfg);
+            const personHours = {};
+            // Main project: each participant gets the full workHours
+            const projWorkHours = p.workHours || 0;
+            if (projWorkHours > 0 && p.participants) {
+              p.participants.forEach(pid => {
+                const person = getPerson(pid);
+                if (person) {
+                  personHours[person.name] = (personHours[person.name] || 0) + projWorkHours;
+                }
+              });
+            }
+            // All sub-projects: each participant gets the full budget
+            for (let sub of p.subProjects) {
+              if (sub.budget > 0 && sub.participants) {
+                sub.participants.forEach(pid => {
+                  const person = getPerson(pid);
+                  if (person) {
+                    personHours[person.name] = (personHours[person.name] || 0) + sub.budget;
+                  }
+                });
+              }
+            }
+            // Rebuild hourRoles from personHours
+            if (!scc.hourRoles) scc.hourRoles = [];
+            const hourMap = {};
+            for (let hr of scc.hourRoles) hourMap[hr.name] = hr;
+            scc.hourRoles = [];
+            for (let [name, hours] of Object.entries(personHours)) {
+              const existing = hourMap[name];
+              scc.hourRoles.push({
+                name,
+                role: existing ? existing.role || '' : '',
+                unitPrice: existing ? existing.unitPrice || 0 : 0,
+                hours: Math.round(hours * 100) / 100
+              });
+            }
+            // Preserve hourRoles not from this project's calculations
+            for (let hr of Object.values(hourMap)) {
+              if (!personHours[hr.name]) {
+                scc.hourRoles.push(hr);
+              }
+            }
+            localStorage.setItem('salary_cfg_' + projectId, JSON.stringify(scc));
+          }
+        } catch(e) {}
+        showToast('子项目已保存');
+        render();
+      };
+    }
+  }
+
+  render();
+}
+
+function closeSubProjectDetail(projectId) {
+  openProjectDetail(projectId);
+}
+
+function handleSubFileUpload(projectId, subId, input) {
+  const p = getProject(projectId);
+  if (!p) return;
+  const sp = p.subProjects.find(s => s.id === subId);
+  if (!sp) return;
+  if (!sp.files) sp.files = [];
+  for (let file of input.files) {
+    sp.files.push({ id:'sf_'+Date.now()+'_'+Math.random().toString(36).slice(2,6), name:file.name, size:(file.size/1024).toFixed(1)+' KB' });
+  }
+  save();
+  openSubProjectDetail(projectId, subId, false);
+  showToast('文件已上传');
+}
+
+function removeSubFile(projectId, subId, fileId) {
+  if (!confirm('确定删除该附件？')) return;
+  const p = getProject(projectId);
+  if (!p) return;
+  const sp = p.subProjects.find(s => s.id === subId);
+  if (!sp || !sp.files) return;
+  sp.files = sp.files.filter(f => f.id !== fileId);
+  save();
+  openSubProjectDetail(projectId, subId, false);
+  showToast('附件已删除');
+}
+
+function addSubComment(projectId, subId) {
+  const input = document.getElementById('spCommentInput_'+subId);
+  if (!input || !input.value.trim()) return;
+  const p = getProject(projectId);
+  if (!p) return;
+  const sp = p.subProjects.find(s => s.id === subId);
+  if (!sp) return;
+  if (!sp.comments) sp.comments = [];
+  sp.comments.push({
+    author: getPersonName(currentUser) || currentUser,
+    time: new Date().toLocaleString('zh-CN'),
+    text: input.value.trim()
+  });
+  save();
+  input.value = '';
+  openSubProjectDetail(projectId, subId, false);
+  showToast('评论已发送');
+}
+
+function addComment(projectId) {
+  const input = document.getElementById('commentInput_' + projectId);
+  if (!input) return;
+  const text = input.value.trim();
+  if (!text) return;
+  const p = getProject(projectId);
+  if (!p) return;
+  if (!p.comments) p.comments = [];
+  p.comments.push({
+    id: 'cmt_' + Date.now(),
+    author: APP.currentUser.name,
+    time: new Date().toLocaleString('zh-CN'),
+    text
+  });
+  save();
+  openProjectDetail(projectId);
+}
+
+function handleFileUpload(projectId, inputEl) {
+  const files = inputEl.files;
+  if (!files.length) return;
+  const p = getProject(projectId);
+  if (!p) return;
+  if (!p.files) p.files = [];
+  for (const f of files) {
+    p.files.push({
+      id: 'file_' + Date.now() + '_' + Math.random().toString(36).substr(2,5),
+      name: f.name,
+      size: (f.size / 1024).toFixed(1) + ' KB'
+    });
+  }
+  save();
+  openProjectDetail(projectId);
+  showToast(`已添加 ${files.length} 个文件（模拟上传）`);
+}
+
+function removeFile(projectId, fileId) {
+  const p = getProject(projectId);
+  if (!p) return;
+  p.files = p.files.filter(f => f.id !== fileId);
+  save();
+  openProjectDetail(projectId);
+  showToast('文件已删除');
+}
+
+// ============ 报销管理 ============
+function renderExpenses() {
+  const projectOptions = APP.projects.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+
+  let html = `
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-body" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <span style="font-size:13px;font-weight:500">筛选项目：</span>
+        <select class="form-select" style="width:200px" id="expenseFilterProject" onchange="filterExpenses()">
+          <option value="">全部项目</option>
+          ${projectOptions}
+        </select>
+        <span style="font-size:13px;font-weight:500;margin-left:8px">状态：</span>
+        <select class="form-select" style="width:140px" id="expenseFilterStatus" onchange="filterExpenses()">
+          <option value="">全部</option>
+          <option value="pending">待审批</option>
+          <option value="approved">已通过</option>
+          <option value="rejected">已拒绝</option>
+        </select>
+        <span id="expenseTotalAmount" style="margin-left:auto;font-size:14px;font-weight:600;color:var(--primary)"></span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>所属项目</th><th>费用类型</th><th>金额</th><th>提交人</th><th>审批人</th>
+              <th>提交时间</th><th>状态</th><th>备注</th><th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="expenseTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  document.getElementById('content').innerHTML = html;
+  filterExpenses();
+}
+
+function filterExpenses() {
+  const projectFilter = document.getElementById('expenseFilterProject')?.value || '';
+  const statusFilter = document.getElementById('expenseFilterStatus')?.value || '';
+
+  let expenses = APP.expenses;
+  if (projectFilter) expenses = expenses.filter(e => e.projectId === projectFilter);
+  if (statusFilter) expenses = expenses.filter(e => e.status === statusFilter);
+
+  // 显示筛选后的总金额
+  const totalEl = document.getElementById('expenseTotalAmount');
+  if (totalEl) {
+    const total = expenses.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
+    totalEl.textContent = total > 0 ? `报销总额：¥${total.toFixed(2)}` : '';
+  }
+
+  const tbody = document.getElementById('expenseTableBody');
+  if (!tbody) return;
+
+  if (expenses.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--gray-400);padding:40px">暂无报销记录</td></tr>';
+    return;
+  }
+
+  const statusLabels = { pending: '待审批', approved: '已通过', rejected: '已拒绝' };
+  const statusCls = { pending: 'status-pending', approved: 'status-approved', rejected: 'status-rejected' };
+
+  tbody.innerHTML = expenses.map(e => {
+    const proj = getProject(e.projectId);
+    const projName = proj ? proj.name : '未知项目';
+    const canApprove = (APP.currentUser.role === 'admin' || APP.currentUser.role === 'manager') && e.status === 'pending';
+    const canResubmit = e.status === 'rejected' && getPersonName(e.submitter) === APP.currentUser.name;
+
+    let actions = '';
+    if (canApprove) {
+      actions = `<button class="btn btn-success btn-sm" onclick="approveExpense('${e.id}')">通过</button>
+                 <button class="btn btn-danger btn-sm" onclick="rejectExpense('${e.id}')">拒绝</button>`;
+    } else if (canResubmit) {
+      actions = `<button class="btn btn-outline btn-sm" onclick="resubmitExpense('${e.id}')">重新提交</button>`;
+    }
+    if (APP.currentUser.role === 'admin') {
+      actions += ` <button class="btn btn-outline btn-sm" style="color:var(--danger)" onclick="deleteExpense('${e.id}')">删除</button>`;
+    }
+
+    const rejectInfo = e.status === 'rejected' && e.rejectReason
+      ? `<br><span style="font-size:11px;color:var(--danger)">原因：${escapeHtml(e.rejectReason)}</span>` : '';
+
+    return `<tr>
+      <td>${escapeHtml(projName)}</td>
+      <td>${escapeHtml(e.type)}</td>
+      <td><strong>¥${e.amount.toLocaleString()}</strong></td>
+      <td>${getPersonName(e.submitter)}</td>
+      <td>${getPersonName(e.approver)}</td>
+      <td>${e.submittedAt}</td>
+      <td><span class="expense-status ${statusCls[e.status]}">${statusLabels[e.status]}${rejectInfo}</span></td>
+      <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(e.note||'-')}</td>
+      <td>${actions}</td>
+    </tr>`;
+  }).join('');
+}
+
+function openExpenseModal(editId) {
+  const e = editId ? APP.expenses.find(x => x.id === editId) : null;
+  const title = e ? '编辑报销' : '提交报销';
+
+  const projectOptions = APP.projects.map(p =>
+    `<option value="${p.id}" ${e && e.projectId===p.id?'selected':''}>${escapeHtml(p.name)}</option>`
+  ).join('');
+
+  const personOptions = APP.personnel.map(p =>
+    `<option value="${p.id}" ${e && e.submitter===p.id?'selected':''}>${p.name}</option>`
+  ).join('');
+  const approverOptions = APP.personnel.map(p =>
+    `<option value="${p.id}" ${e && e.approver===p.id?'selected':''}>${p.name}</option>`
+  ).join('');
+
+  document.getElementById('modalContainer').innerHTML = `
+    <div class="modal-overlay" onclick="closeModal(event)">
+      <div class="modal" onclick="event.stopPropagation()">
+        <div class="modal-header">
+          <h3>${title}</h3>
+          <button class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label"><span class="required">*</span> 所属项目</label>
+            <select class="form-select" id="expProject">${projectOptions}</select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label"><span class="required">*</span> 费用类型</label>
+              <input class="form-input" id="expType" value="${e ? escapeHtml(e.type) : ''}" placeholder="如：差旅费、设备采购等">
+            </div>
+            <div class="form-group">
+              <label class="form-label"><span class="required">*</span> 金额</label>
+              <input class="form-input" type="number" id="expAmount" value="${e ? e.amount : ''}" placeholder="0">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">提交人</label>
+              <select class="form-select" id="expSubmitter">${personOptions}</select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">审批人</label>
+              <select class="form-select" id="expApprover">${approverOptions}</select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">备注</label>
+            <textarea class="form-textarea" id="expNote">${e ? escapeHtml(e.note||'') : ''}</textarea>
+          </div>
+          <input type="hidden" id="expEditId" value="${editId || ''}">
+        </div>
+        <div class="invoice-upload-section" id="invoiceUploadSection" style="padding:0 24px 16px;">
+          <div class="invoice-file-list" id="expInvoiceList"></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" onclick="closeModal()">取消</button>
+          <button class="btn btn-outline" onclick="document.getElementById('invoiceFileInput').click()">上传发票</button>
+          <button class="btn btn-primary" onclick="saveExpense()">提交</button>
+        </div>
+      </div>
+    </div>
+    <input type="file" id="invoiceFileInput" multiple accept="image/*,.pdf" style="display:none" onchange="handleInvoiceUpload(event)">
+  `;
+  // 编辑模式：加载已有发票
+  if (e && e.files && e.files.length) {
+    _expInvoiceFiles = JSON.parse(JSON.stringify(e.files));
+    setTimeout(() => renderInvoiceList(), 50);
+  } else {
+    _expInvoiceFiles = [];
+  }
+}
+
+// ============ 发票管理 ============
+let _expInvoiceFiles = [];
+
+function handleInvoiceUpload(event) {
+  if (!event.target.files.length) return;
+  let loaded = 0;
+  const total = event.target.files.length;
+  Array.from(event.target.files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      _expInvoiceFiles.push({
+        id: 'inv_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        data: e.target.result,
+        isImage: file.type.startsWith('image/')
+      });
+      loaded++;
+      if (loaded === total) renderInvoiceList();
+    };
+    reader.readAsDataURL(file);
+  });
+  event.target.value = '';
+}
+
+function renderInvoiceList() {
+  const container = document.getElementById('expInvoiceList');
+  if (!container) return;
+  if (!_expInvoiceFiles.length) {
+    container.innerHTML = '';
+    return;
+  }
+  container.innerHTML = _expInvoiceFiles.map(f => `<div class="invoice-file-item">
+    <span class="invoice-file-item-name">${escapeHtml(f.name)}</span>
+    <span style="font-size:10px;color:var(--gray-400);flex-shrink:0;margin-right:4px">${f.isImage?'图片':''} ${Math.round(f.size/1024)}KB</span>
+    <span class="invoice-file-item-remove" onclick="removeInvoiceFile('${f.id}')">&times;</span>
+  </div>`).join('');
+}
+
+function removeInvoiceFile(fileId) {
+  _expInvoiceFiles = _expInvoiceFiles.filter(f => f.id !== fileId);
+  renderInvoiceList();
+}
+
+function saveExpense() {
+  const editId = document.getElementById('expEditId').value;
+  const projectId = document.getElementById('expProject').value;
+  const type = document.getElementById('expType').value.trim();
+  const amount = parseFloat(document.getElementById('expAmount').value) || 0;
+  const submitter = document.getElementById('expSubmitter').value;
+  const approver = document.getElementById('expApprover').value;
+  const note = document.getElementById('expNote').value.trim();
+
+  if (!projectId || !type || !amount) { showToast('请填写必填项', 'error'); return; }
+
+  const expData = {
+    projectId, type, amount, submitter, approver, note,
+    status: 'pending',
+    submittedAt: new Date().toISOString().slice(0,10),
+    files: _expInvoiceFiles
+  };
+
+  if (editId) {
+    const idx = APP.expenses.findIndex(x => x.id === editId);
+    if (idx >= 0) {
+      APP.expenses[idx] = { ...APP.expenses[idx], ...expData, id: editId };
+    }
+  } else {
+    APP.expenses.push({ id: generateId('exp'), ...expData });
+  }
+
+  save();
+  closeModal();
+  renderExpenses();
+  showToast(editId ? '报销已更新' : '报销已提交');
+}
+
+function approveExpense(id) {
+  const e = APP.expenses.find(x => x.id === id);
+  if (!e) return;
+  e.status = 'approved';
+  save();
+  renderExpenses();
+  showToast('报销已通过');
+}
+
+function rejectExpense(id) {
+  const reason = prompt('请输入拒绝原因：');
+  if (reason === null) return;
+  const e = APP.expenses.find(x => x.id === id);
+  if (!e) return;
+  e.status = 'rejected';
+  e.rejectReason = reason || '未说明原因';
+  save();
+  renderExpenses();
+  showToast('报销已拒绝');
+}
+
+function resubmitExpense(id) {
+  openExpenseModal(id);
+}
+
+function deleteExpense(id) {
+  if (!confirm('确定删除该报销记录？')) return;
+  APP.expenses = APP.expenses.filter(e => e.id !== id);
+  save();
+  renderExpenses();
+  showToast('报销已删除');
+}
+
+let _salaryPreselectId = null;
+function goToSalaryStats(projectId) {
+  _salaryPreselectId = projectId;
+  switchTab('salary');
+}
+
+// ============ 工资统计（新版：基于西安项目结算表模板） ============
+const DEFAULT_SALARY = {
+  budgetTotal: 0, actualTotal: 0,
+  preInvestBudget: 0, preInvestRatio: 0.10,
+  bidFeeBudget: 5000, bidFeeActual: 5000,
+  travelFeeBudget: 2000, travelFeeActual: 2000,
+  productionRatio: 0.50,
+  subItems: [],
+  dayRoles: [],
+  managerRatio: 0.05,
+  hourRoles: [],
+  commissionItems: [
+    { name: '总负责人', ratio: 0.14, person: '' },
+    { name: '导演', ratio: 0.34, person: '' },
+    { name: '剪辑师', ratio: 0.34, person: '' },
+    { name: '特效师', ratio: 0.18, person: '' }
+  ],
+  qualityItems: [
+    { name: '总负责人', ratio: 0.014, person: '' },
+    { name: '导演', ratio: 0.068, person: '' },
+    { name: '剪辑师', ratio: 0.064, person: '' },
+    { name: '特效师', ratio: 0.036, person: '' }
+  ],
+  incomeDefaults: {}
+};
+
+function loadSalaryConfig(projectId) {
+  let cfg = JSON.parse(JSON.stringify(DEFAULT_SALARY));
+  if (!projectId) return cfg;
+  const saved = localStorage.getItem('salary_cfg_' + projectId);
+  if (!saved) {
+    // First time: pull actualTotal and hourRoles from project + sub-projects
+    const p = getProject(projectId);
+    if (p && p.totalAmount) { cfg.actualTotal = p.totalAmount; cfg.budgetTotal = p.totalAmount; }
+    if (p) {
+      const personHours = {};
+      // Main project: each participant gets the full workHours
+      if (p.workHours > 0 && p.participants) {
+        p.participants.forEach(pid => {
+          const person = getPerson(pid);
+          if (person) personHours[person.name] = (personHours[person.name] || 0) + p.workHours;
+        });
+      }
+      // Sub-projects: each participant gets the full budget
+      if (p.subProjects) {
+        for (let sub of p.subProjects) {
+          if (sub.budget > 0 && sub.participants) {
+            sub.participants.forEach(pid => {
+              const person = getPerson(pid);
+              if (person) personHours[person.name] = (personHours[person.name] || 0) + sub.budget;
+            });
+          }
+        }
+      }
+      // Populate hourRoles
+      cfg.hourRoles = [];
+      for (let [name, hours] of Object.entries(personHours)) {
+        cfg.hourRoles.push({ name, role: '', unitPrice: 0, hours: Math.round(hours * 100) / 100 });
+      }
+    }
+    return cfg;
+  }
+  try {
+    const parsed = JSON.parse(saved);
+    const topKeys = ['budgetTotal','actualTotal','preInvestBudget','preInvestRatio','bidFeeBudget','bidFeeActual','travelFeeBudget','travelFeeActual','productionRatio','managerRatio'];
+    for (let k of topKeys) { if (parsed[k] !== undefined) cfg[k] = parsed[k]; }
+    const arrKeys = ['subItems','dayRoles','hourRoles','commissionItems','qualityItems'];
+    for (let k of arrKeys) { if (parsed[k] && Array.isArray(parsed[k])) cfg[k] = parsed[k]; }
+    if (parsed.incomeDefaults) cfg.incomeDefaults = parsed.incomeDefaults;
+  } catch(e) {}
+  return cfg;
+}
+
+function saveSalaryConfig(projectId, cfg) {
+  localStorage.setItem('salary_cfg_' + projectId, JSON.stringify(cfg));
+  // Sync actualTotal → project totalAmount
+  try {
+    const p = getProject(projectId);
+    if (p && p.totalAmount !== cfg.actualTotal) {
+      p.totalAmount = cfg.actualTotal;
+      save();
+    }
+  } catch(e) {}
+  // Sync hourRoles hours → sub-projects 工时 per person
+  try {
+    const p = getProject(projectId);
+    if (p && p.subProjects && p.subProjects.length > 0 && cfg.hourRoles) {
+      const personHours = {};
+      for (let hr of cfg.hourRoles) {
+        if (hr.name) personHours[hr.name] = (personHours[hr.name] || 0) + (hr.hours || 0);
+      }
+      let changed = false;
+      for (let sp of p.subProjects) {
+        const people = new Set();
+        if (sp.participants) {
+          sp.participants.forEach(pid => { const pp = getPerson(pid); if (pp) people.add(pp.name); });
+        }
+        let totalH = 0;
+        for (let pn of people) totalH += (personHours[pn] || 0);
+        const newBudget = Math.round(totalH * 100) / 100;
+        if (sp.budget !== newBudget) { sp.budget = newBudget; changed = true; }
+      }
+      if (changed) save();
+    }
+    // Sync hourRoles hours → project workHours (average of participant hours)
+    if (p && p.participants && p.participants.length > 0 && cfg.hourRoles) {
+      const personHours = {};
+      for (let hr of cfg.hourRoles) {
+        if (hr.name) personHours[hr.name] = (personHours[hr.name] || 0) + (hr.hours || 0);
+      }
+      let totalH = 0, count = 0;
+      for (let pid of p.participants) {
+        const pp = getPerson(pid);
+        if (pp && personHours[pp.name] !== undefined) {
+          totalH += personHours[pp.name];
+          count++;
+        }
+      }
+      if (count > 0) {
+        const avgH = Math.round((totalH / count) * 100) / 100;
+        if (p.workHours !== avgH) {
+          p.workHours = avgH;
+          save();
+        }
+      }
+    }
+  } catch(e) {}
+  // Sync hourRoles → project participants
+  syncSalaryToProjectParticipants(projectId, cfg);
+}
+
+function syncSalaryToProjectParticipants(projectId, cfg) {
+  const p = getProject(projectId);
+  if (!p || !cfg || !cfg.hourRoles) return;
+  const hrNames = new Set();
+  for (let hr of cfg.hourRoles) { if (hr.name) hrNames.add(hr.name); }
+  let changed = false;
+  // Add missing participants from hourRoles
+  for (let name of hrNames) {
+    const person = APP.personnel.find(per => per.name === name);
+    if (person && !p.participants.includes(person.id)) {
+      p.participants.push(person.id);
+      changed = true;
+    }
+  }
+  // Remove participants not in hourRoles
+  for (let pid of [...p.participants]) {
+    const pp = getPerson(pid);
+    if (pp && !hrNames.has(pp.name)) {
+      const idx = p.participants.indexOf(pid);
+      if (idx >= 0) { p.participants.splice(idx, 1); changed = true; }
+    }
+  }
+  if (changed) save();
+}
+
+let salaryShowBudget = true;
+
+function renderSalary() {
+  if (!hasAccess('salary') && !hasAccess('salary:own')) {
+    document.getElementById('content').innerHTML = '<div class="empty-state"><p>您没有权限访问此模块</p></div>';
+    return;
+  }
+  const salaryOwnOnly = hasAccess('salary:own') && !hasAccess('salary');
+  salaryShowBudget = localStorage.getItem('salary_showBudget') !== 'false';
+  // 普通员工只显示自己参与的项目
+  let filteredProjects = APP.projects;
+  if (salaryOwnOnly) {
+    const currentUserName = APP.currentUser?.name;
+    filteredProjects = APP.projects.filter(p => {
+      const person = APP.personnel.find(per => per.name === currentUserName);
+      if (!person) return false;
+      return p.participants.includes(person.id);
+    });
+  }
+  const projectOptions = filteredProjects.map(p =>
+    '<option value="' + p.id + '">' + escapeHtml(p.name) + '</option>'
+  ).join('');
+  let html = '<div class="card" style="margin-bottom:16px"><div class="card-body" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">'
+    + '<span style="font-size:13px;font-weight:500">选择项目：</span>'
+    + '<select class="form-select" style="width:260px" id="salaryProject" onchange="salaryProjectChanged()"><option value="">请选择项目</option>'
+    + projectOptions + '</select>'
+    + '<button class="btn btn-primary btn-sm" onclick="calculateSalary()" id="salaryCalcBtn" style="display:none">刷新计算</button>'
+    + '<button class="btn btn-outline btn-sm" id="salaryExportBtn" onclick="exportSalary()" style="display:none">导出</button>'
+    + (salaryOwnOnly ? '' : '<label style="margin-left:16px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:4px"><input type="checkbox" id="salaryToggleBudget" onchange="salaryToggleBudget()" ' + (salaryShowBudget?'checked':'') + '> 显示预算列</label>')
+    + '</div></div><div id="salaryResult"></div>';
+  document.getElementById('content').innerHTML = html;
+  let preselectId = _salaryPreselectId;
+  if (preselectId) {
+    const sel = document.getElementById('salaryProject');
+    if (sel.querySelector('option[value="' + preselectId + '"]')) {
+      sel.value = preselectId;
+      salaryProjectChanged();
+    }
+    _salaryPreselectId = null;
+  } else if (filteredProjects.length > 0) {
+    document.getElementById('salaryProject').value = filteredProjects[0].id;
+    salaryProjectChanged();
+  }
+}
+
+function salaryToggleBudget() {
+  salaryShowBudget = document.getElementById('salaryToggleBudget').checked;
+  localStorage.setItem('salary_showBudget', salaryShowBudget);
+  calculateSalary();
+}
+
+function salaryProjectChanged() {
+  const pid = document.getElementById('salaryProject')?.value;
+  if (pid) { document.getElementById('salaryCalcBtn').style.display=''; document.getElementById('salaryExportBtn').style.display=''; calculateSalary(); }
+  else { document.getElementById('salaryCalcBtn').style.display='none'; document.getElementById('salaryExportBtn').style.display='none'; document.getElementById('salaryResult').innerHTML=''; }
+}
+
+function fmty(v){ return '¥'+v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,','); }
+function inp(f,v,w){ w=w||70; let d=typeof v==='number'?parseFloat(v.toFixed(2)):v; return '<input type="text" value="'+String(d).replace(/"/g,'&quot;')+'" data-field="'+f+'" onchange="updateSalaryField(this)" style="width:'+w+'px;padding:3px 5px;font-size:12px;border:1px solid var(--gray-300);border-radius:4px;text-align:right">'; }
+function inpPct(f,v,w){ w=w||55; let pct=typeof v==='number'?parseFloat((v*100).toFixed(2)):v; return '<input type="text" value="'+String(pct).replace(/"/g,'&quot;')+'" data-field="'+f+'" data-pct="1" onchange="updateSalaryField(this)" style="width:'+w+'px;padding:3px 5px;font-size:12px;border:1px solid var(--gray-300);border-radius:4px;text-align:right"><span style="font-size:12px;color:var(--gray-500);margin-left:2px">%</span>'; }
+function inpMoney(f,v,w){ w=w||90; let d=typeof v==='number'?v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,','):v; return '<input type="text" value="'+String(d).replace(/"/g,'&quot;')+'" data-field="'+f+'" data-money="1" onchange="updateSalaryField(this)" style="width:'+w+'px;padding:3px 5px;font-size:12px;border:1px solid var(--gray-300);border-radius:4px;text-align:right">'; }
+function inpTxt(f,v,w){ w=w||80; return '<input type="text" value="'+String(v).replace(/"/g,'&quot;')+'" data-field="'+f+'" onchange="updateSalaryField(this)" style="width:'+w+'px;padding:3px 5px;font-size:12px;border:1px solid var(--gray-300);border-radius:4px">'; }
+function ro(v){ return '<span style="font-weight:500">'+fmty(v)+'</span>'; }
+function btnPlus(f){ return '<button onclick="addSalaryRow(\''+f+'\')" style="padding:0 6px;font-size:14px;font-weight:bold;cursor:pointer;border:1px solid var(--success);color:var(--success);background:transparent;border-radius:3px;line-height:20px" title="添加一行">+</button>'; }
+function btnMinus(f,idx){ return '<button onclick="delSalaryRow(\''+f+'\','+idx+')" style="padding:0 6px;font-size:14px;font-weight:bold;cursor:pointer;border:1px solid var(--danger);color:var(--danger);background:transparent;border-radius:3px;line-height:20px;margin-left:4px" title="删除此行">−</button>'; }
+function personSelect(selected, dataField, participantNames) {
+  let opts = '<option value="">请选择</option>';
+  for (let pn of participantNames) {
+    opts += '<option value="'+escapeHtml(pn)+'"'+(pn===selected?' selected':'')+'>'+escapeHtml(pn)+'</option>';
+  }
+  return '<select data-field="'+dataField+'" onchange="updateSalaryField(this)" style="font-size:11px;padding:2px;max-width:90px">'+opts+'</select>';
+}
+
+function calculateSalary() {
+  const projectId = document.getElementById('salaryProject')?.value;
+  if (!projectId) return;
+  const p = getProject(projectId);
+  if (!p) return;
+  const salaryOwnOnly = hasAccess('salary:own') && !hasAccess('salary');
+  const cfg = loadSalaryConfig(projectId);
+  // Sync actualTotal & budgetTotal from project (only if different)
+  if (p.totalAmount !== cfg.actualTotal) {
+    cfg.actualTotal = p.totalAmount;
+    cfg.budgetTotal = p.totalAmount;
+    saveSalaryConfig(projectId, cfg);
+  }
+  const sb = salaryShowBudget;
+
+  // 收集项目参与人员姓名 + 收入明细中出现过的人名
+  const incomeNamesSet = new Set();
+  // 只从各分区中收集实际出现的人名
+  for (let dr of cfg.dayRoles) { if (dr.name) incomeNamesSet.add(dr.name); }
+  for (let hr of cfg.hourRoles) { if (hr.name) incomeNamesSet.add(hr.name); }
+  for (let ci of cfg.commissionItems) { if (ci.person) incomeNamesSet.add(ci.person); }
+  for (let qi of cfg.qualityItems) { if (qi.person) incomeNamesSet.add(qi.person); }
+  const participantNames = Array.from(incomeNamesSet);
+  // 如果只显示自己，则只保留当前用户
+  const currentUserName = APP.currentUser?.name;
+  const filteredNames = salaryOwnOnly && currentUserName && participantNames.includes(currentUserName)
+    ? [currentUserName]
+    : participantNames;
+
+  const B2=cfg.budgetTotal, D2=cfg.actualTotal;
+  const B3=cfg.preInvestBudget||(B2*cfg.preInvestRatio), D3=D2*cfg.preInvestRatio;
+  const B4=cfg.bidFeeBudget, D4=cfg.bidFeeActual;
+  const B5=cfg.travelFeeBudget, D5=cfg.travelFeeActual;
+  const B7=B2*cfg.productionRatio, D7=D2*cfg.productionRatio;
+
+  const subCalc = cfg.subItems.map(s => {
+    const base = s.billMode==='天' ? B7 : B2;
+    return { ...s, budget: base * s.ratio, actual: s.actual };
+  });
+  const dayActs = cfg.dayRoles.map(d => ({...d, actual: d.unitPrice * d.days}));
+  const B18=B2*cfg.managerRatio;
+  const D18=(D2-D3-D4-D5-D7)*0.15;
+  const B19=B2-B3-B4-B5-B7-B18;
+  const D19=D2-D3-D4-D5-D7-D18;
+  const hourActs = cfg.hourRoles.map(h => ({...h, actual: h.unitPrice * h.hours}));
+
+  const subBudgetSum = subCalc.reduce((a,s)=>a+s.budget,0);
+  const dayBudgetSum = cfg.dayRoles.reduce((a,d)=>a+(d.budget||0),0);
+  const B29 = B7 - subBudgetSum - dayBudgetSum;
+  const subActSum = subCalc.reduce((a,s)=>a+(s.actual||0),0);
+  const dayActSum = dayActs.reduce((a,d)=>a+d.actual,0);
+  const hourActSum = hourActs.reduce((a,h)=>a+h.actual,0);
+  const D29 = D7 - subActSum - hourActSum - dayActSum;
+
+  const commCalc = cfg.commissionItems.map(c => ({...c, budget: B29*c.ratio, actual: D29*c.ratio}));
+  const qualCalc = cfg.qualityItems.map(q => ({...q, budget: B29*q.ratio, actual: D29*q.ratio}));
+
+  // 收入明细：只显示本项目的参与人员
+  const perConfigs = {};
+  for (let pn of filteredNames) {
+    let def = cfg.incomeDefaults[pn] || { social:0, commission:0, qualDeduct:0, bonus:0, fixedDeduct:0 };
+    // 从工时计算汇总该人员的实际值
+    let social=0;
+    for (let i=0;i<cfg.hourRoles.length;i++) {
+      if (cfg.hourRoles[i].name===pn) social += hourActs[i].actual;
+    }
+    // 从提成部分汇总该人员的实际值
+    let commission=0;
+    for (let i=0;i<cfg.commissionItems.length;i++) {
+      if (cfg.commissionItems[i].person===pn) commission += commCalc[i].actual;
+    }
+    // 从质量考核汇总该人员的实际值
+    let qualDeduct=0;
+    for (let i=0;i<cfg.qualityItems.length;i++) {
+      if (cfg.qualityItems[i].person===pn) qualDeduct += qualCalc[i].actual;
+    }
+    perConfigs[pn] = {
+      ...def,
+      social: def.social===0 ? Math.round(social*100)/100 : def.social,
+      commission: def.commission===0 ? Math.round(commission*100)/100 : def.commission,
+      qualDeduct: def.qualDeduct===0 ? Math.round(qualDeduct*100)/100 : def.qualDeduct
+    };
+  }
+
+  function tr(cls){ return '<tr'+(cls?' style="'+cls+'"':'')+'>'; }
+  function th(c,w){ return '<th style="width:'+w+'px">'+c+'</th>'; }
+
+  let h='<div class="card" style="margin-bottom:16px"><div class="card-header"><h3 style="font-size:16px">'+escapeHtml(p.name)+'</h3></div><div class="card-body" style="overflow-x:auto"><div class="table-wrap"><table style="font-size:12px;width:100%;min-width:1000px"><thead><tr>'
+    +th('明细',130)+(sb?th('预算',100):'')+th('比例',60)+th('实际',100)+th('人员',80)+th('单价',80)+th('天/小时',80)+th('操作',50)+'</tr></thead><tbody>';
+
+  // ①
+  h+=tr('background:var(--gray-100);font-weight:600')+'<td colspan="'+(sb?8:7)+'">① 项目概况</td></tr>';
+  h+='<tr><td>项目总金额</td>'+(sb?'<td>'+inpMoney('budgetTotal',B2,90)+'</td>':'')+'<td></td><td>'+inpMoney('actualTotal',D2,90)+'</td><td></td><td></td><td></td><td></td></tr>';
+  h+='<tr><td>前期投入</td>'+(sb?'<td>'+inp('preInvestBudget',B3,90)+'</td>':'')+'<td>'+inpPct('preInvestRatio',cfg.preInvestRatio)+'</td><td>'+ro(D3)+'</td><td></td><td></td><td></td><td></td></tr>';
+  h+='<tr><td>招标代理</td>'+(sb?'<td>'+inp('bidFeeBudget',B4,90)+'</td>':'')+'<td></td><td>'+inpMoney('bidFeeActual',D4,90)+'</td><td></td><td></td><td></td><td></td></tr>';
+  h+='<tr><td>招标车马费</td>'+(sb?'<td>'+inp('travelFeeBudget',B5,90)+'</td>':'')+'<td></td><td>'+inpMoney('travelFeeActual',D5,90)+'</td><td></td><td></td><td></td><td></td></tr>';
+
+  if (!salaryOwnOnly) {
+  // ②
+  h+=tr('background:var(--gray-100);font-weight:600')+'<td colspan="'+(sb?8:7)+'">② 制作费用 '+btnPlus('subItem')+'</td></tr>';
+  h+='<tr><td>制作总费用</td>'+(sb?'<td>'+ro(B7)+'</td>':'')+'<td>'+inpPct('productionRatio',cfg.productionRatio)+'</td><td>'+ro(D7)+'</td><td></td><td></td><td></td><td></td></tr>';
+  for(let i=0;i<cfg.subItems.length;i++){
+    let si=cfg.subItems[i], sc=subCalc[i];
+    h+='<tr><td>'+inpTxt('subItem_name_'+i,si.name,70)+'</td>'+(sb?'<td>'+ro(sc.budget)+'</td>':'')+'<td>'+inpPct('subItem_ratio_'+i,si.ratio)+'</td><td>'+inpMoney('subItem_actual_'+i,si.actual||0,90)+'</td><td></td><td></td><td><select data-field="subItem_bill_'+i+'" onchange="updateSalaryField(this)" style="font-size:11px;padding:2px"><option value="次"'+(si.billMode==='次'?' selected':'')+'>次</option><option value="天"'+(si.billMode==='天'?' selected':'')+'>天</option></select></td><td>'+btnMinus('subItem',i)+'</td></tr>';
+  }
+
+  // 按天计酬
+  h+=tr('background:var(--gray-100);font-weight:600')+'<td colspan="'+(sb?8:7)+'">按天计酬 '+btnPlus('dayRole')+'</td></tr>';
+  for(let i=0;i<cfg.dayRoles.length;i++){
+    let dr=cfg.dayRoles[i], da=dayActs[i];
+    h+='<tr><td>'+inpTxt('dayRole_role_'+i,dr.role,60)+'</td>'+(sb?'<td>'+inp('dayRole_budget_'+i,dr.budget||0,90)+'</td>':'')+'<td></td><td>'+ro(da.actual)+'</td><td>'+inpTxt('dayRole_name_'+i,dr.name,60)+'</td><td>'+inpMoney('dayRole_price_'+i,dr.unitPrice,70)+'</td><td style="white-space:nowrap">'+inp('dayRole_days_'+i,dr.days,55)+' <span style="font-size:11px;color:var(--gray-500)">天</span></td><td>'+btnMinus('dayRole',i)+'</td></tr>';
+  }
+
+  // ③
+  h+=tr('background:var(--gray-100);font-weight:600')+'<td colspan="'+(sb?8:7)+'">③ 公司收益</td></tr>';
+  h+='<tr><td>总经理收入</td>'+(sb?'<td>'+ro(B18)+'</td>':'')+'<td>'+inpPct('managerRatio',cfg.managerRatio)+'</td><td>'+ro(D18)+'</td><td></td><td></td><td></td><td></td></tr>';
+  h+='<tr><td>公司收益</td>'+(sb?'<td>'+ro(B19)+'</td>':'')+'<td></td><td>'+ro(D19)+'</td><td></td><td></td><td></td><td></td></tr>';
+
+  // ④ 工时（人员下拉）
+  const spTotalHours = p.subProjects ? p.subProjects.reduce((s, sp) => s + (sp.budget || 0), 0) : 0;
+  h+=tr('background:var(--gray-100);font-weight:600')+'<td colspan="'+(sb?8:7)+'">④ 工时计算（单价×小时） '+btnPlus('hourRole')+' <span style="font-weight:400;color:var(--gray-500);margin-left:8px">子项目工时合计: '+spTotalHours+' 小时</span></td></tr>';
+  for(let i=0;i<cfg.hourRoles.length;i++){
+    let hr=cfg.hourRoles[i], ha=hourActs[i];
+    h+='<tr><td>'+inpTxt('hourRole_role_'+i,hr.role,60)+'</td>'+(sb?'<td></td>':'')+'<td></td><td>'+ro(ha.actual)+'</td><td>'+personSelect(hr.name,'hourRole_name_'+i,participantNames)+'</td><td>'+inpMoney('hourRole_price_'+i,hr.unitPrice,70)+'</td><td style="white-space:nowrap">'+inp('hourRole_hours_'+i,hr.hours,55)+' <span style="font-size:11px;color:var(--gray-500)">时</span></td><td>'+btnMinus('hourRole',i)+'</td></tr>';
+  }
+
+  // ⑤ 提成（人员下拉）
+  h+=tr('background:var(--gray-100);font-weight:600')+'<td colspan="'+(sb?8:7)+'">⑤ 提成部分 '+btnPlus('commItem')+'</td></tr>';
+  h+='<tr><td>提成总额</td>'+(sb?'<td>'+ro(B29)+'</td>':'')+'<td></td><td>'+ro(D29)+'</td><td></td><td></td><td></td><td></td></tr>';
+  for(let i=0;i<cfg.commissionItems.length;i++){
+    let ci=cfg.commissionItems[i], cc=commCalc[i];
+    h+='<tr><td>'+inpTxt('commItem_name_'+i,ci.name,70)+'</td>'+(sb?'<td>'+ro(cc.budget)+'</td>':'')+'<td>'+inpPct('commItem_ratio_'+i,ci.ratio)+'</td><td>'+ro(cc.actual)+'</td><td>'+personSelect(ci.person,'commItem_person_'+i,participantNames)+'</td><td></td><td></td><td>'+btnMinus('commItem',i)+'</td></tr>';
+  }
+
+  // ⑥ 考核（人员下拉）
+  h+=tr('background:var(--gray-100);font-weight:600')+'<td colspan="'+(sb?8:7)+'">⑥ 质量考核 '+btnPlus('qualItem')+'</td></tr>';
+  for(let i=0;i<cfg.qualityItems.length;i++){
+    let qi=cfg.qualityItems[i], qc=qualCalc[i];
+    h+='<tr><td>'+inpTxt('qualItem_name_'+i,qi.name,70)+'</td>'+(sb?'<td>'+ro(qc.budget)+'</td>':'')+'<td>'+inpPct('qualItem_ratio_'+i,qi.ratio)+'</td><td>'+ro(qc.actual)+'</td><td>'+personSelect(qi.person,'qualItem_person_'+i,participantNames)+'</td><td></td><td></td><td>'+btnMinus('qualItem',i)+'</td></tr>';
+  }
+  } // end if (!salaryOwnOnly) for ②-⑥
+
+  // ⑦ 收入明细：按人员+岗位列出明细
+  h+=tr('background:var(--gray-100);font-weight:600')+'<td colspan="'+(sb?8:7)+'">⑦ 收入明细</td></tr>';
+  for (let pn of filteredNames) {
+    let pc = perConfigs[pn];
+    if (!pc) continue;
+    let safeKey = 'income_' + pn.replace(/[^a-zA-Z\u4e00-\u9fa5]/g,'_') + '_';
+    let detailTotal = 0;
+
+    // 收集该人员所有明细行
+    let details = [];
+    // 按天计酬
+    for (let i=0;i<cfg.dayRoles.length;i++) {
+      if (cfg.dayRoles[i].name===pn) {
+        let amt = dayActs[i].actual;
+        details.push({ src:'按天计酬', role: cfg.dayRoles[i].role, amount: amt });
+        detailTotal += amt;
+      }
+    }
+    // 工时计算
+    for (let i=0;i<cfg.hourRoles.length;i++) {
+      if (cfg.hourRoles[i].name===pn) {
+        let amt = hourActs[i].actual;
+        details.push({ src:'工时计算', role: cfg.hourRoles[i].role, amount: amt });
+        detailTotal += amt;
+      }
+    }
+    // 提成
+    for (let i=0;i<cfg.commissionItems.length;i++) {
+      if (cfg.commissionItems[i].person===pn) {
+        let amt = commCalc[i].actual;
+        details.push({ src:'提成', role: cfg.commissionItems[i].name, amount: amt });
+        detailTotal += amt;
+      }
+    }
+    // 质量考核
+    for (let i=0;i<cfg.qualityItems.length;i++) {
+      if (cfg.qualityItems[i].person===pn) {
+        let amt = qualCalc[i].actual;
+        details.push({ src:'质量考核', role: cfg.qualityItems[i].name, amount: amt });
+        detailTotal += amt;
+      }
+    }
+
+    h+=tr()+'<td colspan="'+(sb?8:7)+'" style="font-weight:600;color:var(--primary);padding:6px 8px">'+escapeHtml(pn)+'</td></tr>';
+
+    if (details.length) {
+      for (let d of details) {
+        h+='<tr><td style="padding-left:16px">'+escapeHtml(d.src)+' - '+escapeHtml(d.role)+'</td>'+(sb?'<td></td>':'')+'<td></td><td>'+ro(d.amount)+'</td><td></td><td></td><td></td><td></td></tr>';
+      }
+      // 小计
+      h+='<tr style="background:var(--gray-50)"><td style="padding-left:16px"><em>小计</em></td>'+(sb?'<td></td>':'')+'<td></td><td><strong>'+fmty(Math.round(detailTotal*100)/100)+'</strong></td><td></td><td></td><td></td><td></td></tr>';
+    }
+
+    // 奖金
+    let bonus = pc.bonus||0;
+    h+='<tr><td style="padding-left:16px">奖金</td>'+(sb?'<td></td>':'')+'<td></td><td>'+inpMoney(safeKey+'bonus',bonus,90)+'</td><td></td><td></td><td></td><td></td></tr>';
+
+    let total = detailTotal + bonus;
+    let takeHome = total - (pc.fixedDeduct||0);
+    h+='<tr><td style="padding-left:16px"><strong>总额</strong></td>'+(sb?'<td></td>':'')+'<td></td><td><strong>'+fmty(total)+'</strong></td><td></td><td></td><td></td><td></td></tr>';
+    h+='<tr><td style="padding-left:16px"><strong>实际到手</strong></td>'+(sb?'<td></td>':'')+'<td></td><td><strong style="color:var(--success)">'+fmty(takeHome)+'</strong></td><td></td><td>固定扣除</td><td>'+inpMoney(safeKey+'deduct',pc.fixedDeduct||0,70)+'</td><td></td></tr>';
+  }
+
+  h+='</tbody></table></div></div></div><div class="card"><div class="card-body" style="font-size:12px;color:var(--gray-500)">带输入框字段可编辑，修改后自动重算。收入明细自动汇集各分区中出现的人名及项目参与人员。勾选「显示预算列」切换预算可见性。</div></div>';
+  document.getElementById('salaryResult').innerHTML = h;
+}
+
+function addSalaryRow(type) {
+  const projectId = document.getElementById('salaryProject')?.value;
+  if (!projectId) return;
+  const cfg = loadSalaryConfig(projectId);
+  if (type==='subItem') cfg.subItems.push({name:'新项目',ratio:0.01,billMode:'次',actual:0});
+  else if (type==='dayRole') cfg.dayRoles.push({name:'',role:'新角色',unitPrice:100,days:1,budget:0});
+  else if (type==='hourRole') cfg.hourRoles.push({name:'',role:'新角色',unitPrice:40,hours:0});
+  else if (type==='commItem') cfg.commissionItems.push({name:'新提成项',ratio:0.01,person:''});
+  else if (type==='qualItem') cfg.qualityItems.push({name:'新考核项',ratio:0.001,person:''});
+  saveSalaryConfig(projectId, cfg);
+  calculateSalary();
+}
+
+function delSalaryRow(type, idx) {
+  const projectId = document.getElementById('salaryProject')?.value;
+  if (!projectId) return;
+  const cfg = loadSalaryConfig(projectId);
+  let arr;
+  if (type==='subItem') arr=cfg.subItems;
+  else if (type==='dayRole') arr=cfg.dayRoles;
+  else if (type==='hourRole') arr=cfg.hourRoles;
+  else if (type==='commItem') arr=cfg.commissionItems;
+  else if (type==='qualItem') arr=cfg.qualityItems;
+  if (arr && idx>=0 && idx<arr.length) {
+    arr.splice(idx,1);
+    saveSalaryConfig(projectId, cfg);
+    calculateSalary();
+    if (type==='hourRole') { syncSalaryHourToCalendar(projectId, cfg); }
+  }
+}
+
+function updateSalaryField(input) {
+  const projectId = document.getElementById('salaryProject')?.value;
+  if (!projectId) return;
+  const cfg = loadSalaryConfig(projectId);
+  const f = input.dataset.field;
+  const v = input.value;
+  const isPct = input.dataset.pct === '1';
+  const isMoney = input.dataset.money === '1';
+  function num(v){ let clean=isMoney?v.replace(/,/g,''):v; let n=parseFloat(clean); return isNaN(n)?0:(isPct?n/100:n); }
+
+  const topMap = {
+    budgetTotal:'budgetTotal', actualTotal:'actualTotal', preInvestBudget:'preInvestBudget',
+    preInvestRatio:'preInvestRatio', bidFeeBudget:'bidFeeBudget', bidFeeActual:'bidFeeActual',
+    travelFeeBudget:'travelFeeBudget', travelFeeActual:'travelFeeActual',
+    productionRatio:'productionRatio', managerRatio:'managerRatio'
+  };
+  if (topMap[f]!==undefined) { cfg[topMap[f]] = num(v); saveSalaryConfig(projectId,cfg); 
+    if (topMap[f] === 'actualTotal' || topMap[f] === 'budgetTotal') {
+      const val = num(v);
+      cfg.actualTotal = val; cfg.budgetTotal = val; saveSalaryConfig(projectId,cfg);
+      const pp = getProject(projectId);
+      if (pp) { pp.totalAmount = val; save(); }
+    }
+    calculateSalary(); return; }
+
+  let m, shouldRecalc = false;
+  // 子项
+  if ((m=f.match(/^subItem_name_(\d+)$/))) cfg.subItems[parseInt(m[1])].name = v;
+  else if ((m=f.match(/^subItem_ratio_(\d+)$/))) { cfg.subItems[parseInt(m[1])].ratio = num(v); shouldRecalc=true; }
+  else if ((m=f.match(/^subItem_actual_(\d+)$/))) { cfg.subItems[parseInt(m[1])].actual = num(v); shouldRecalc=true; }
+  else if ((m=f.match(/^subItem_bill_(\d+)$/))) { cfg.subItems[parseInt(m[1])].billMode = v; shouldRecalc=true; }
+  // 按天
+  else if ((m=f.match(/^dayRole_name_(\d+)$/))) cfg.dayRoles[parseInt(m[1])].name = v;
+  else if ((m=f.match(/^dayRole_role_(\d+)$/))) cfg.dayRoles[parseInt(m[1])].role = v;
+  else if ((m=f.match(/^dayRole_price_(\d+)$/))) { cfg.dayRoles[parseInt(m[1])].unitPrice = num(v); shouldRecalc=true; }
+  else if ((m=f.match(/^dayRole_days_(\d+)$/))) { cfg.dayRoles[parseInt(m[1])].days = num(v); shouldRecalc=true; }
+  else if ((m=f.match(/^dayRole_budget_(\d+)$/))) { cfg.dayRoles[parseInt(m[1])].budget = num(v); shouldRecalc=true; }
+  // 工时
+  else if ((m=f.match(/^hourRole_name_(\d+)$/))) cfg.hourRoles[parseInt(m[1])].name = v;
+  else if ((m=f.match(/^hourRole_role_(\d+)$/))) cfg.hourRoles[parseInt(m[1])].role = v;
+  else if ((m=f.match(/^hourRole_price_(\d+)$/))) { cfg.hourRoles[parseInt(m[1])].unitPrice = num(v); shouldRecalc=true; }
+  else if ((m=f.match(/^hourRole_hours_(\d+)$/))) { cfg.hourRoles[parseInt(m[1])].hours = num(v); shouldRecalc=true; syncSalaryHourToCalendar(projectId, cfg); }
+  // 提成
+  else if ((m=f.match(/^commItem_name_(\d+)$/))) cfg.commissionItems[parseInt(m[1])].name = v;
+  else if ((m=f.match(/^commItem_ratio_(\d+)$/))) { cfg.commissionItems[parseInt(m[1])].ratio = num(v); shouldRecalc=true; }
+  else if ((m=f.match(/^commItem_person_(\d+)$/))) cfg.commissionItems[parseInt(m[1])].person = v;
+  // 考核
+  else if ((m=f.match(/^qualItem_name_(\d+)$/))) cfg.qualityItems[parseInt(m[1])].name = v;
+  else if ((m=f.match(/^qualItem_ratio_(\d+)$/))) { cfg.qualityItems[parseInt(m[1])].ratio = num(v); shouldRecalc=true; }
+  else if ((m=f.match(/^qualItem_person_(\d+)$/))) cfg.qualityItems[parseInt(m[1])].person = v;
+  // 收入明细
+  else if (f.startsWith('income_')) {
+    let incomeMatch = f.match(/^income_(.+)_(social|commission|qual|bonus|deduct)$/);
+    if (incomeMatch) {
+      let name = incomeMatch[1], field = incomeMatch[2];
+      if (!cfg.incomeDefaults[name]) cfg.incomeDefaults[name] = {social:0,commission:0,qualDeduct:0,bonus:0,fixedDeduct:0};
+      if (field==='social') cfg.incomeDefaults[name].social = num(v);
+      else if (field==='commission') cfg.incomeDefaults[name].commission = num(v);
+      else if (field==='qual') cfg.incomeDefaults[name].qualDeduct = num(v);
+      else if (field==='bonus') cfg.incomeDefaults[name].bonus = num(v);
+      else if (field==='deduct') cfg.incomeDefaults[name].fixedDeduct = num(v);
+      shouldRecalc=true;
+    }
+  }
+
+  saveSalaryConfig(projectId, cfg);
+  if (shouldRecalc) calculateSalary();
+}
+
+function resetSalaryConfig() {
+  const projectId = document.getElementById('salaryProject')?.value;
+  if (!projectId) return;
+  if (!confirm('确定恢复为默认配置？当前修改将丢失。')) return;
+  localStorage.removeItem('salary_cfg_' + projectId);
+  calculateSalary();
+}
+
+// 导出工资统计为 CSV
+function exportSalary() {
+  const projectId = document.getElementById('salaryProject')?.value;
+  const p = getProject(projectId);
+  if (!p) return;
+  const cfg = loadSalaryConfig(projectId);
+  const salaryOwnOnly = hasAccess('salary:own') && !hasAccess('salary');
+  
+  const rows = [['分区','项目','预算','比例','实际','人员','单价','天/小时']];
+  const B2 = cfg.budgetTotal, D2 = cfg.actualTotal;
+  const B3 = cfg.preInvestBudget||(B2*cfg.preInvestRatio), D3 = D2*cfg.preInvestRatio;
+  const B7 = B2*cfg.productionRatio, D7 = D2*cfg.productionRatio;
+
+  rows.push(['①项目概况','项目总金额',String(B2),'',String(D2),'','','']);
+  rows.push(['①项目概况','前期投入',String(B3),(cfg.preInvestRatio*100)+'%',String(D3),'','','']);
+  rows.push(['①项目概况','招标代理',String(cfg.bidFeeBudget),'',String(cfg.bidFeeActual),'','','']);
+  rows.push(['①项目概况','招标车马费',String(cfg.travelFeeBudget),'',String(cfg.travelFeeActual),'','','']);
+
+  if (!salaryOwnOnly) {
+    rows.push(['②制作费用','制作总费用',String(B7),(cfg.productionRatio*100)+'%',String(D7),'','','']);
+    for (const si of (cfg.subItems||[])) {
+      rows.push(['②制作费用',si.name||'',(si.billMode==='天'?B7:B2)*si.ratio,'',String(si.actual||0),'',si.billMode||'','']);
+    }
+    for (const dr of (cfg.dayRoles||[])) {
+      rows.push(['按天计酬',dr.role||'',String(dr.budget||''),'',String((dr.unitPrice||0)*(dr.days||0)),dr.name||'',String(dr.unitPrice||''),String(dr.days||'')+'天']);
+    }
+    for (const hr of (cfg.hourRoles||[])) {
+      rows.push(['④工时计算',hr.role||'','','',String((hr.unitPrice||0)*(hr.hours||0)),hr.name||'',String(hr.unitPrice||''),String(hr.hours||'')+'时']);
+    }
+    for (const ci of (cfg.commissionItems||[])) {
+      rows.push(['⑤提成部分',ci.name||'','','','',ci.person||'','','']);
+    }
+    for (const qi of (cfg.qualityItems||[])) {
+      rows.push(['⑥质量考核',qi.name||'','','','',qi.person||'','','']);
+    }
+  }
+
+  // 收入明细汇总
+  const names = new Set();
+  for (const dr of (cfg.dayRoles||[])) if (dr.name) names.add(dr.name);
+  for (const hr of (cfg.hourRoles||[])) if (hr.name) names.add(hr.name);
+  for (const ci of (cfg.commissionItems||[])) if (ci.person) names.add(ci.person);
+  for (const qi of (cfg.qualityItems||[])) if (qi.person) names.add(qi.person);
+  for (const pn of names) {
+    let total = 0;
+    for (const dr of (cfg.dayRoles||[])) if (dr.name===pn) total += (dr.unitPrice||0)*(dr.days||0);
+    for (const hr of (cfg.hourRoles||[])) if (hr.name===pn) total += (hr.unitPrice||0)*(hr.hours||0);
+    for (const ci of (cfg.commissionItems||[])) if (ci.person===pn) { const base=D2-D3-(cfg.bidFeeActual||0)-(cfg.travelFeeActual||0)-D7; total += base*ci.ratio; }
+    for (const qi of (cfg.qualityItems||[])) if (qi.person===pn) { const base=D2-D3-(cfg.bidFeeActual||0)-(cfg.travelFeeActual||0)-D7; total += base*qi.ratio; }
+    const def = (cfg.incomeDefaults||{})[pn] || {};
+    total += (def.bonus||0);
+    const takeHome = total - (def.fixedDeduct||0);
+    rows.push(['⑦收入明细',pn+' 总额','','','','','','']);
+    rows.push(['⑦收入明细',pn+' 实际到手',String(takeHome),'','',String(def.fixedDeduct||''),'固定扣除','']);
+  }
+
+  const csv = rows.map(row => row.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '工资统计_' + escapeHtml(p.name) + '_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('工资数据已导出');
+}
+
+// ============ 成员工时日历 ============
+let calYear, calMonth, calWeekStart;
+let calViewMode = 'week'; // 'week' 或 'month'
+let calPersonFilter = '';
+
+function renderCalendar() {
+  const now = new Date();
+  calYear = now.getFullYear();
+  calMonth = now.getMonth() + 1;
+  // 设置本周开始（周一）
+  const today = new Date();
+  const dayOfWeek = today.getDay(); // 0=周日
+  const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek; // 调整到周一
+  calWeekStart = new Date(today);
+  calWeekStart.setDate(today.getDate() + diff);
+  calWeekStart.setHours(0,0,0,0);
+
+  const personOptions = APP.personnel.map(p =>
+    `<option value="${p.id}" ${p.name === APP.currentUser.name ? 'selected' : ''}>${p.name}</option>`
+  ).join('');
+
+  let html = `
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;padding:12px 20px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="display:flex;gap:4px;border:1px solid var(--gray-300);border-radius:6px;overflow:hidden">
+            <button class="btn btn-sm ${calViewMode==='week'?'btn-primary':'btn-outline'}" style="border-radius:0;border:none" onclick="calViewMode='week';renderCalendarGrid()">
+              周视图
+            </button>
+            <button class="btn btn-sm ${calViewMode==='month'?'btn-primary':'btn-outline'}" style="border-radius:0;border:none" onclick="calViewMode='month';renderCalendarGrid()">
+              月视图
+            </button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <button class="btn btn-outline btn-sm" onclick="changeCalWeek(-1)">上一周</button>
+            <span style="font-weight:600;min-width:180px;text-align:center" id="calWeekLabel"></span>
+            <button class="btn btn-outline btn-sm" onclick="changeCalWeek(1)">下一周</button>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <select class="form-select" style="width:160px" id="calPersonFilter" onchange="calPersonFilter=this.value;renderCalendarGrid()">
+            <option value="">全部人员</option>
+            ${personOptions}
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="syncProjectsToCalendar(null, true)">同步项目工时</button>
+          <button class="btn btn-outline btn-sm" onclick="exportCalendar()">导出</button>
+          <button class="btn btn-outline btn-sm btn-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="card-body" style="padding:0">
+        <div id="calendarGrid"></div>
+      </div>
+    </div>
+  `;
+  document.getElementById('content').innerHTML = html;
+
+  renderCalendarGrid();
+}
+
+function changeCalMonth(delta) {
+  calMonth += delta;
+  if (calMonth > 12) { calMonth = 1; calYear++; }
+  if (calMonth < 1) { calMonth = 12; calYear--; }
+  renderCalendarGrid();
+}
+
+function changeCalWeek(delta) {
+  calWeekStart.setDate(calWeekStart.getDate() + delta * 7);
+  renderCalendarGrid();
+}
+
+function renderCalendarGrid() {
+  if (calViewMode === 'month') {
+    renderCalendarGridMonth();
+    return;
+  }
+  renderCalendarGridWeek();
+}
+
+// 获取某人在某天所有可视的工时条目（含跨日期范围的）
+function getVisibleEntries(personId, dateKey) {
+  if (!APP.workHours || !APP.workHours[personId]) return [];
+  const result = [];
+  const directEntries = APP.workHours[personId][dateKey] || [];
+  if (Array.isArray(directEntries)) {
+    directEntries.forEach(e => {
+    if (!e || !e.hours || e.hours <= 0) return;
+    // 如果条目有跨日期范围，只在覆盖当前 dateKey 时才加入
+    if (e.startDate && e.endDate && e.startDate !== e.endDate) {
+      if (e.startDate <= dateKey && dateKey <= e.endDate) {
+        result.push({ ...e, _sourceDate: dateKey });
+      }
+    } else {
+      result.push({ ...e, _sourceDate: dateKey });
+    }
+  });
+  }
+  // 扫描其他日期中跨日期范围的条目
+  for (const dk in APP.workHours[personId]) {
+    if (dk === dateKey) continue;
+    const entries = APP.workHours[personId][dk];
+    if (!Array.isArray(entries)) continue;
+    entries.forEach(e => {
+      if (!e || !e.hours || !e.startDate || !e.endDate || e.startDate === e.endDate) return;
+      if (e.startDate <= dateKey && dateKey <= e.endDate) {
+        // 避免重复：通过 projectId + hours 去重（简化的去重逻辑）
+        const dup = result.find(r => r.projectId === e.projectId && r.hours === e.hours &&
+          r.startDate === e.startDate && r.endDate === e.endDate);
+        if (!dup) result.push({ ...e, _sourceDate: dk });
+      }
+    });
+  }
+  return result;
+}
+
+// 周视图 - 成员工时日历矩阵
+function renderCalendarGridWeek() {
+  const weekEnd = new Date(calWeekStart);
+  weekEnd.setDate(weekEnd.getDate() + 6);
+
+  const fmtDate = d => d.getFullYear()+'-'+(d.getMonth()+1).toString().padStart(2,'0')+'-'+d.getDate().toString().padStart(2,'0');
+  const startStr = fmtDate(calWeekStart);
+  const endStr = fmtDate(weekEnd);
+
+  document.getElementById('calWeekLabel').textContent = startStr + ' - ' + endStr;
+
+  // 生成周一到周日的日期列表
+  const dayList = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(calWeekStart);
+    d.setDate(d.getDate() + i);
+    dayList.push(d);
+  }
+
+  const weekDayNames = ['一','二','三','四','五','六','日'];
+
+  // 加载工时数据
+  if (!APP.workHours) APP.workHours = {};
+
+  // 过滤人员
+  const members = calPersonFilter
+    ? APP.personnel.filter(p => p.id === calPersonFilter)
+    : APP.personnel;
+
+  let html = '<div style="overflow-x:auto">';
+  html += '<table class="work-calendar-table">';
+
+  // 表头
+  html += '<thead><tr>';
+  html += '<th class="wcal-member-col">成员</th>';
+  dayList.forEach((d, i) => {
+    const isWeekend = i === 5 || i === 6; // 周六、周日
+    html += `<th class="wcal-day-col${isWeekend?' wcal-weekend':''}">
+      <div>${d.getMonth()+1}/${d.getDate()}</div>
+      <div class="wcal-day-name">${weekDayNames[i]}</div>
+    </th>`;
+  });
+  html += `<th class="wcal-member-col">总额</th>`;
+  html += '<th class="wcal-action-col"></th>';
+  html += '</tr></thead>';
+
+  // 成员行
+  html += '<tbody>';
+  members.forEach(member => {
+    let totalHours = 0;
+    const roleDef = member.role ? getRole(member.role) : null;
+    const roleLabel = roleDef ? roleDef.name : '';
+
+    // 计算该成员本周总工时（仅含有关联项目的工时）
+    dayList.forEach(d => {
+      const key = fmtDate(d);
+      const entries = getVisibleEntries(member.id, key);
+      entries.forEach(entry => {
+        if (entry && entry.hours && entry.projectId && findProjectById(entry.projectId)) totalHours += entry.hours;
+      });
+    });
+
+    html += '<tr class="wcal-member-row">';
+    html += `<td class="wcal-member-info wcal-member-${member.id}">`;
+    html += `<div class="wcal-avatar">${member.name.charAt(0)}</div>`;
+    html += `<div class="wcal-member-text">`;
+    html += `<div class="wcal-member-name">${escapeHtml(member.name)}`;
+    if (roleLabel) html += ` <span class="wcal-role-tag wcal-role-${member.role}">${roleLabel}</span>`;
+    html += `</div>`;
+    html += `<div class="wcal-member-total">合计：${totalHours}小时</div>`;
+    html += '</div></td>';
+
+    dayList.forEach((d, i) => {
+      const key = fmtDate(d);
+      const entries = getVisibleEntries(member.id, key);
+      const hasEntries = entries.length > 0 && entries.some(e => e && e.hours > 0 && e.projectId && findProjectById(e.projectId));
+      const isWeekend = i === 5 || i === 6;
+      const today = new Date();
+      const todayStr = fmtDate(today);
+      const isToday = key === todayStr;
+
+      html += `<td class="wcal-cell${isWeekend?' wcal-weekend':''}${isToday?' wcal-today':''}" onclick="openWorkHourModal('${member.id}','${key}')">`;
+      if (hasEntries) {
+        const projectColors = ['#e8726e','#3b82f6','#10b981','#f59e0b','#8b5cf6','#ec4899','#06b6d4','#84cc16'];
+        entries.forEach(entry => {
+          if (!entry || !entry.hours) return;
+          const projInfo = findProjectById(entry.projectId);
+          if (!projInfo) return;
+          const projName = projInfo.isSub ? (projInfo.parentName + ' > ' + projInfo.name) : projInfo.name;
+          const colorIdx = !projInfo.isSub ? APP.projects.indexOf(APP.projects.find(p => p.id === entry.projectId)) : APP.projects.indexOf(APP.projects.find(p => p.subProjects && p.subProjects.some(s => s.id === entry.projectId)));
+          const color = projectColors[colorIdx % projectColors.length];
+          const navTarget = entry.projectId;
+          const hasDateRange = entry.startDate && entry.endDate && entry.startDate !== entry.endDate;
+          const dateRange = hasDateRange
+            ? entry.startDate.substring(5) + ' ~ ' + entry.endDate.substring(5)
+            : '';
+          const fullDateRange = hasDateRange
+            ? entry.startDate + ' ~ ' + entry.endDate
+            : '';
+          const tooltip = `${escapeHtml(projName)}: ${entry.hours}小时` +
+            (fullDateRange ? ' (' + fullDateRange + ')' : '') +
+            (entry.note ? ' - ' + escapeHtml(entry.note) : '');
+          const displayText = dateRange
+            ? `${escapeHtml(projName)} ${entry.hours}h<br><small style="font-size:10px;opacity:0.7">${dateRange}</small>`
+            : `${escapeHtml(projName)} ${entry.hours}h`;
+          html += `<div class="wcal-bar wcal-bar-project" style="background:${color}" 
+            onclick="event.stopPropagation();navigateToProject('${navTarget}')"
+            title="${escapeHtml(tooltip)}">
+            ${displayText}
+          </div>`;
+        });
+      } else if (isToday) {
+        html += `<div class="wcal-add-placeholder" onclick="event.stopPropagation();openWorkHourModal('${member.id}','${key}')">+</div>`;
+      }
+      html += '</td>';
+    });
+
+    html += `<td class="wcal-total-cell">${totalHours}小时</td>`;
+    html += `<td class="wcal-arrow-cell"><div class="wcal-arrow">></div></td>`;
+
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  html += '</div>';
+
+  document.getElementById('calendarGrid').innerHTML = html;
+}
+
+// 月视图：成员×日期矩阵，显示每人每天工时
+function renderCalendarGridMonth() {
+  document.getElementById('calWeekLabel').textContent = calYear + '年 ' + calMonth + '月';
+
+  const daysInMonth = new Date(calYear, calMonth, 0).getDate();
+  const today = new Date();
+  const todayStr = today.getFullYear()+'-'+(today.getMonth()+1).toString().padStart(2,'0')+'-'+today.getDate().toString().padStart(2,'0');
+  const weekDayNames = ['日','一','二','三','四','五','六'];
+
+  if (!APP.workHours) APP.workHours = {};
+
+  const members = calPersonFilter
+    ? APP.personnel.filter(p => p.id === calPersonFilter)
+    : APP.personnel;
+
+  const personColors = ['#e8726e','#3b82f6','#10b981','#f59e0b','#8b5cf6','#ec4899','#06b6d4','#84cc16','#f97316','#14b8a6','#6366f1','#64748b'];
+
+  // 预收集每人每天的有效工时条目
+  const fmtMd = (day) => calMonth+'/'+day;
+  const memberData = members.map((member, mi) => {
+    const personColor = personColors[mi % personColors.length];
+    let totalHours = 0;
+    const dayCells = [];
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dateStr = calYear+'-'+calMonth.toString().padStart(2,'0')+'-'+day.toString().padStart(2,'0');
+      const entries = getVisibleEntries(member.id, dateStr);
+      const valid = entries.filter(e => e && e.hours > 0 && e.projectId && findProjectById(e.projectId));
+      valid.forEach(e => totalHours += e.hours);
+      const date = new Date(calYear, calMonth-1, day);
+      const dow = date.getDay();
+      dayCells.push({
+        dateStr,
+        day,
+        dow,
+        isWeekend: dow === 0 || dow === 6,
+        isToday: dateStr === todayStr,
+        valid
+      });
+    }
+    return { member, personColor, totalHours, dayCells };
+  });
+
+  let html = '<div style="overflow-x:auto">';
+  html += '<table class="work-calendar-table month-view-table">';
+
+  // 表头：日期 + 星期
+  html += '<thead><tr>';
+  html += '<th class="wcal-member-col">成员</th>';
+  if (memberData.length > 0) {
+    memberData[0].dayCells.forEach(cell => {
+      html += `<th class="wcal-day-col${cell.isWeekend?' wcal-weekend':''}${cell.isToday?' wcal-month-today':''}">
+        <div>${fmtMd(cell.day)}</div>
+        <div class="wcal-day-name">${weekDayNames[cell.dow]}</div>
+      </th>`;
+    });
+  }
+  html += '<th class="wcal-member-col">合计</th>';
+  html += '</tr></thead>';
+
+  // 成员行
+  html += '<tbody>';
+  memberData.forEach(({ member, personColor, totalHours, dayCells }) => {
+    const roleDef = member.role ? getRole(member.role) : null;
+    const roleLabel = roleDef ? roleDef.name : '';
+
+    html += '<tr class="wcal-member-row">';
+    html += `<td class="wcal-member-info">`;
+    html += `<div class="wcal-avatar">${member.name.charAt(0)}</div>`;
+    html += '<div class="wcal-member-text">';
+    html += `<div class="wcal-member-name">${escapeHtml(member.name)}`;
+    if (roleLabel) html += ` <span class="wcal-role-tag wcal-role-${member.role}">${roleLabel}</span>`;
+    html += '</div>';
+    html += `<div class="wcal-member-total">合计：${totalHours}小时</div>`;
+    html += '</div></td>';
+
+    dayCells.forEach(cell => {
+      html += `<td class="wcal-cell${cell.isWeekend?' wcal-weekend':''}${cell.isToday?' wcal-today':''}" onclick="openWorkHourModal('${member.id}','${cell.dateStr}')">`;
+      if (cell.valid.length > 0) {
+        cell.valid.forEach(entry => {
+          const projInfo = findProjectById(entry.projectId);
+          if (!projInfo) return;
+          const projName = projInfo ? (projInfo.isSub ? (projInfo.parentName+' > '+projInfo.name) : projInfo.name) : '';
+          const hasDateRange = entry.startDate && entry.endDate && entry.startDate !== entry.endDate;
+          const dateRange = hasDateRange
+            ? entry.startDate.substring(5) + ' ~ ' + entry.endDate.substring(5)
+            : '';
+          const fullDateRange = hasDateRange
+            ? entry.startDate + ' ~ ' + entry.endDate : '';
+          const tooltip = `${escapeHtml(projName)}: ${entry.hours}小时` +
+            (fullDateRange ? ' (' + fullDateRange + ')' : '') +
+            (entry.note ? ' - ' + escapeHtml(entry.note) : '');
+          html += `<div class="wcal-bar wcal-bar-project" style="background:${personColor}"
+            onclick="event.stopPropagation();navigateToProject('${entry.projectId}')"
+            title="${escapeHtml(tooltip)}">
+            ${escapeHtml(projName)} ${entry.hours}h${dateRange ? '<br><small style="font-size:9px;opacity:0.7">'+dateRange+'</small>' : ''}
+          </div>`;
+        });
+      } else if (cell.isToday) {
+        html += `<div class="wcal-add-placeholder" onclick="event.stopPropagation();openWorkHourModal('${member.id}','${cell.dateStr}')">+</div>`;
+      }
+      html += '</td>';
+    });
+
+    html += `<td class="wcal-total-cell">${totalHours}小时</td>`;
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  html += '</div>';
+
+  document.getElementById('calendarGrid').innerHTML = html;
+}
+
+// 打开工时编辑弹窗
+function openWorkHourModal(personId, dateKey) {
+  const person = getPerson(personId);
+  if (!person) return;
+  if (!APP.workHours) APP.workHours = {};
+  if (!APP.workHours[personId]) APP.workHours[personId] = {};
+  const entries = APP.workHours[personId][dateKey] || [];
+
+  // 确保是数组格式（兼容旧数据），默认只展示首条
+  const entryList = Array.isArray(entries) ? entries : (entries.hours ? [{ hours: entries.hours, note: entries.note || '', projectId: '' }] : []);
+  const displayList = entryList.length > 0 ? [entryList[0]] : [];
+
+  let entriesHtml = '';
+  displayList.forEach((entry, idx) => {
+    const projInfo = findProjectById(entry.projectId);
+    const projName = projInfo ? (projInfo.isSub ? (projInfo.parentName + ' > ' + projInfo.name) : projInfo.name) : '';
+    entriesHtml += `
+      <div class="wh-entry-row" style="margin-bottom:12px;padding:10px;background:var(--gray-50);border-radius:8px">
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+          <select class="form-input wh-project" style="flex:1">
+            ${buildProjectSelectOptions(entry.projectId)}
+          </select>
+          <input type="number" class="form-input wh-hours" value="${entry.hours||0}" min="0" max="24" step="0.5" style="width:80px" placeholder="工时">
+          <button class="btn btn-sm btn-outline" onclick="removeEntryRow(this,'${personId}','${dateKey}',${idx})" style="color:#dc2626;border-color:#dc2626;white-space:nowrap">删除</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+          <input type="date" class="form-input wh-start" value="${entry.startDate||dateKey}" style="flex:1" title="开始日期">
+          <span style="color:var(--gray-400)">-</span>
+          <input type="date" class="form-input wh-end" value="${entry.endDate||dateKey}" style="flex:1" title="结束日期">
+        </div>
+        <input type="text" class="form-input wh-note" value="${escapeHtml(entry.note||'')}" placeholder="备注（可选）">
+      </div>`;
+  });
+
+  document.getElementById('modalContainer').innerHTML = `
+    <div class="modal-overlay" onclick="closeModal(event)">
+      <div class="modal" onclick="event.stopPropagation()" style="max-width:500px">
+        <div class="modal-header">
+          <h3>${escapeHtml(person.name)} - ${dateKey}</h3>
+          <button class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div id="whEntriesContainer">${entriesHtml}</div>
+          <button class="btn btn-outline btn-sm" onclick="addEntryRow('${personId}','${dateKey}')" style="width:100%;margin-top:8px">+ 添加项目工时</button>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" onclick="closeModal()">取消</button>
+          <button class="btn btn-primary" onclick="saveWorkHourMulti('${personId}','${dateKey}')">保存</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function addEntryRow(personId, dateKey) {
+  const container = document.getElementById('whEntriesContainer');
+  const idx = container.querySelectorAll('.wh-entry-row').length;
+  const div = document.createElement('div');
+  div.className = 'wh-entry-row';
+  div.style.cssText = 'margin-bottom:12px;padding:10px;background:var(--gray-50);border-radius:8px';
+  div.innerHTML = `
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+      <select class="form-input wh-project" style="flex:1">
+        ${buildProjectSelectOptions('')}
+      </select>
+      <input type="number" class="form-input wh-hours" value="0" min="0" max="24" step="0.5" style="width:80px" placeholder="工时">
+      <button class="btn btn-sm btn-outline" onclick="removeEntryRow(this,'${personId}','${dateKey}',${idx})" style="color:#dc2626;border-color:#dc2626;white-space:nowrap">删除</button>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+      <input type="date" class="form-input wh-start" value="" style="flex:1" title="开始日期">
+      <span style="color:var(--gray-400)">-</span>
+      <input type="date" class="form-input wh-end" value="" style="flex:1" title="结束日期">
+    </div>
+    <input type="text" class="form-input wh-note" value="" placeholder="备注（可选）">
+  `;
+  container.appendChild(div);
+}
+
+function removeEntryRow(btn, personId, dateKey, idx) {
+  if (!APP.workHours) APP.workHours = {};
+  if (!APP.workHours[personId]) APP.workHours[personId] = {};
+  const entries = APP.workHours[personId][dateKey] || [];
+  if (!Array.isArray(entries)) return;
+
+  // 如果 idx 超出实际数据范围，说明是新增的临时行，只从 DOM 移除
+  if (idx >= entries.length) {
+    const row = btn.closest('.wh-entry-row');
+    if (row) row.remove();
+    return;
+  }
+
+  // 直接删数据
+  entries.splice(idx, 1);
+
+  if (entries.length === 0) {
+    delete APP.workHours[personId][dateKey];
+    if (Object.keys(APP.workHours[personId]).length === 0) delete APP.workHours[personId];
+  } else {
+    APP.workHours[personId][dateKey] = entries;
+  }
+  save();
+
+  // 同步到项目管理
+  syncWorkHoursToProjects();
+
+  // 关闭弹窗并刷新日历
+  closeModal();
+  renderCalendarGrid();
+
+  // 如果还有剩余条目，重新打开弹窗
+  if (entries.length > 0) {
+    setTimeout(() => openWorkHourModal(personId, dateKey), 150);
+  }
+}
+
+function saveWorkHourMulti(personId, dateKey) {
+  const rows = document.querySelectorAll('#whEntriesContainer .wh-entry-row');
+  const entries = [];
+  rows.forEach(row => {
+    const projectSelect = row.querySelector('.wh-project');
+    const hoursInput = row.querySelector('.wh-hours');
+    const noteInput = row.querySelector('.wh-note');
+    const startInput = row.querySelector('.wh-start');
+    const endInput = row.querySelector('.wh-end');
+    const hours = parseFloat(hoursInput.value) || 0;
+    if (hours > 0) {
+      entries.push({
+        hours,
+        projectId: projectSelect.value || '',
+        note: noteInput.value.trim(),
+        startDate: startInput ? startInput.value : '',
+        endDate: endInput ? endInput.value : ''
+      });
+    }
+  });
+
+  if (!APP.workHours) APP.workHours = {};
+  if (!APP.workHours[personId]) APP.workHours[personId] = {};
+
+  if (entries.length === 0) {
+    delete APP.workHours[personId][dateKey];
+    if (Object.keys(APP.workHours[personId]).length === 0) delete APP.workHours[personId];
+  } else {
+    APP.workHours[personId][dateKey] = entries;
+  }
+  save();
+  closeModal();
+  renderCalendarGrid();
+  
+  // 同步到项目管理中的工时
+  syncWorkHoursToProjects();
+}
+
+function showDayDetail(year, month, day) {
+  const dateStr = year+'-'+month.toString().padStart(2,'0')+'-'+day.toString().padStart(2,'0');
+  const date = new Date(year, month-1, day);
+
+  let projectsOnDay = [];
+  APP.projects.forEach(p => {
+    if (!p.startDate || !p.endDate) return;
+    if (calPersonFilter && !p.participants.includes(calPersonFilter)) return;
+    const start = new Date(p.startDate);
+    const end = new Date(p.endDate);
+    if (date >= start && date <= end) {
+      projectsOnDay.push(p);
+    }
+  });
+
+  // 收集当天子项目（归属到父项目）
+  let subProjectsOnDay = [];
+  APP.projects.forEach(p => {
+    if (!p.subProjects) return;
+    p.subProjects.forEach(sp => {
+      if (!sp.startDate || !sp.endDate) return;
+      if (calPersonFilter && !p.participants.includes(calPersonFilter)) return;
+      const spStart = new Date(sp.startDate);
+      const spEnd = new Date(sp.endDate);
+      if (date >= spStart && date <= spEnd) {
+        subProjectsOnDay.push({ sp, parentId: p.id, parentName: p.name });
+      }
+    });
+  });
+
+  if (projectsOnDay.length === 0 && subProjectsOnDay.length === 0) {
+    alert(dateStr + ' 当天没有项目安排');
+    return;
+  }
+
+  const items = [];
+  projectsOnDay.forEach(p => {
+    const st = STATUS_MAP[p.status] || STATUS_MAP.planning;
+    items.push(`<div class="day-detail-item" onclick="navigateToProject('${p.id}')" style="cursor:pointer;padding:10px 12px;border-radius:8px;transition:background 0.15s" onmouseenter="this.style.background='var(--gray-50)'" onmouseleave="this.style.background='transparent'">
+      <div style="font-weight:600;color:var(--primary)">${escapeHtml(p.name)}</div>
+      <div style="font-size:12px;color:var(--gray-500);margin-top:2px">${st.label} · 负责人：${getPersonName(p.leader)}</div>
+    </div>`);
+  });
+  subProjectsOnDay.forEach(item => {
+    items.push(`<div class="day-detail-item" onclick="navigateToProject('${item.parentId}')" style="cursor:pointer;padding:10px 12px;border-radius:8px;transition:background 0.15s" onmouseenter="this.style.background='var(--gray-50)'" onmouseleave="this.style.background='transparent'">
+      <div style="font-weight:600;color:var(--primary)">${escapeHtml(item.sp.name)}</div>
+      <div style="font-size:12px;color:var(--gray-500);margin-top:2px">子项目 · 归属：${escapeHtml(item.parentName)}</div>
+    </div>`);
+  });
+
+  const modal = document.getElementById('modalContainer');
+  modal.innerHTML = `
+    <div class="modal-overlay" onclick="closeModal(event)">
+      <div class="modal" onclick="event.stopPropagation()" style="max-width:500px">
+        <div class="modal-header">
+          <h3>${dateStr}</h3>
+          <button class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:4px">
+          ${items.length === 0 ? '<div style="color:var(--gray-400);text-align:center;padding:20px">当天没有项目安排</div>' : items.join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// 导出日历数据为 CSV
+function exportCalendar() {
+  const weekDayNames = ['日','一','二','三','四','五','六'];
+  const getWeekDay = dateStr => {
+    const d = new Date(dateStr + 'T00:00:00');
+    return weekDayNames[d.getDay()];
+  };
+  
+  const rows = [['姓名','日期','周几','项目名称','工时(小时)','期间','备注']];
+  
+  if (APP.workHours) {
+    for (const personId of Object.keys(APP.workHours)) {
+      const person = APP.personnel.find(p => p.id === personId);
+      const personName = person ? person.name : personId;
+      for (const dateKey of Object.keys(APP.workHours[personId])) {
+        const entries = APP.workHours[personId][dateKey];
+        if (!Array.isArray(entries)) continue;
+        for (const entry of entries) {
+          if (!entry || !entry.hours) continue;
+          const proj = findProjectById(entry.projectId);
+          const projName = proj ? (proj.isSub ? (proj.parentName + ' > ' + proj.name) : proj.name) : (entry.projectId || '');
+          const dateRange = (entry.startDate && entry.endDate && entry.startDate !== entry.endDate)
+            ? entry.startDate + ' ~ ' + entry.endDate : '';
+          rows.push([
+            personName,
+            dateKey,
+            getWeekDay(dateKey),
+            projName,
+            String(entry.hours),
+            dateRange,
+            entry.note || ''
+          ]);
+        }
+      }
+    }
+  }
+
+  const csv = rows.map(row => row.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '成员工时日历_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('日历数据已导出');
+}
+
+// 从工资配置 hourRoles 同步到日历工时（反向同步）
+function syncSalaryHourToCalendar(projectId, cfg) {
+  const p = getProject(projectId);
+  if (!p || !p.startDate || !p.endDate || !cfg || !cfg.hourRoles) return;
+  
+  if (!APP.workHours) APP.workHours = {};
+  
+  // 汇总 hourRoles 中每个人的总工时
+  const personHours = {}; // { personId: totalHours }
+  for (const hr of cfg.hourRoles) {
+    if (!hr.name || hr.hours <= 0) continue;
+    const person = APP.personnel.find(pp => pp.name === hr.name);
+    if (!person) continue;
+    personHours[person.id] = (personHours[person.id] || 0) + hr.hours;
+  }
+  
+  const start = new Date(p.startDate + 'T00:00:00');
+  const end = new Date(p.endDate + 'T00:00:00');
+  const days = Math.max(1, Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1);
+  
+  for (const personId in personHours) {
+    const totalH = personHours[personId];
+    // 清理该人员在本项目下的所有日历工时
+    for (const dk in (APP.workHours[personId] || {})) {
+      const entries = APP.workHours[personId][dk];
+      if (!Array.isArray(entries)) continue;
+      APP.workHours[personId][dk] = entries.filter(e => e.projectId !== projectId && e.projectId !== (p.subProjects ? p.subProjects.map(s => s.id) : []).find(id => id === e.projectId));
+      if (APP.workHours[personId][dk].length === 0) delete APP.workHours[personId][dk];
+    }
+    if (APP.workHours[personId] && Object.keys(APP.workHours[personId]).length === 0) delete APP.workHours[personId];
+    
+    // 默认只生成一条汇总条目，跨整个项目日期范围
+    const startDateKey = p.startDate;
+    const endDateKey = p.endDate;
+    if (!APP.workHours[personId]) APP.workHours[personId] = {};
+    if (!APP.workHours[personId][startDateKey]) APP.workHours[personId][startDateKey] = [];
+    APP.workHours[personId][startDateKey].push({
+      projectId: projectId,
+      hours: totalH,
+      startDate: startDateKey,
+      endDate: endDateKey,
+      note: ''
+    });
+  }
+  
+  // 更新 project.workHours
+  const totalAll = Object.values(personHours).reduce((a, b) => a + b, 0);
+  if (p.workHours !== totalAll) { p.workHours = totalAll; }
+  
+  save();
+  renderCalendarGrid();
+}
+
+// 从日历工时同步到项目管理中的工时
+function syncWorkHoursToProjects() {
+  // 按项目ID汇总所有日历工时
+  const projectHours = {}; // { projectId: totalHours }
+  const projectPersonHours = {}; // { projectId: { personId: hours } }
+  if (!APP.workHours) return;
+  
+  for (const personId in APP.workHours) {
+    for (const dateKey in APP.workHours[personId]) {
+      const entries = APP.workHours[personId][dateKey];
+      if (!Array.isArray(entries)) continue;
+      entries.forEach(entry => {
+        if (entry.hours > 0 && entry.projectId) {
+          projectHours[entry.projectId] = (projectHours[entry.projectId] || 0) + entry.hours;
+          if (!projectPersonHours[entry.projectId]) projectPersonHours[entry.projectId] = {};
+          projectPersonHours[entry.projectId][personId] = (projectPersonHours[entry.projectId][personId] || 0) + entry.hours;
+        }
+      });
+    }
+  }
+  
+  let changed = false;
+  for (const projectId in projectHours) {
+    const totalH = Math.round(projectHours[projectId] * 100) / 100;
+    
+    if (projectId.startsWith('sp_')) {
+      // 子项目：查找所属主项目
+      for (const p of APP.projects) {
+        if (!p.subProjects) continue;
+        const sp = p.subProjects.find(s => s.id === projectId);
+        if (sp && sp.budget !== totalH) {
+          sp.budget = totalH;
+          changed = true;
+          break;
+        }
+      }
+    } else {
+      // 主项目
+      const p = APP.projects.find(pr => pr.id === projectId);
+      if (p && p.workHours !== totalH) {
+        p.workHours = totalH;
+        changed = true;
+      }
+    }
+  }
+  
+  // 同步到工资配置的 hourRoles（工时计算 ④）：新增、更新、清理
+  for (const projectId in projectPersonHours) {
+    const cfg = loadSalaryConfig(projectId);
+    if (!cfg || !cfg.hourRoles) continue;
+    
+    const personHours = projectPersonHours[projectId];
+    let cfgChanged = false;
+    
+    // 更新已有匹配 + 新增缺失人员
+    for (const personId in personHours) {
+      const hours = Math.round(personHours[personId] * 100) / 100;
+      const person = getPerson(personId);
+      if (!person) continue;
+      const matched = cfg.hourRoles.find(hr => hr.name === person.name);
+      if (matched) {
+        if (matched.hours !== hours) { matched.hours = hours; cfgChanged = true; }
+      } else {
+        cfg.hourRoles.push({ name: person.name, role: '', unitPrice: 0, hours: hours });
+        cfgChanged = true;
+      }
+    }
+    
+    // 清理：删除已无日历工时的人员，以及名称不在 APP.personnel 中的孤儿条目
+    cfg.hourRoles = cfg.hourRoles.filter(hr => {
+      const pid = APP.personnel.find(pp => pp.name === hr.name);
+      if (!pid) { cfgChanged = true; return false; }
+      const hasHours = personHours[pid.id] && personHours[pid.id] > 0;
+      if (!hasHours) { cfgChanged = true; return false; }
+      return true;
+    });
+    
+    if (cfgChanged) saveSalaryConfig(projectId, cfg);
+  }
+  
+  if (changed) save();
+}
+
+// 从项目管理同步到日历工时
+// projectId: 可选，只同步指定项目；不传则全量同步
+// showFeedback: 是否显示 toast 和刷新视图（按钮手动触发时为 true）
+function syncProjectsToCalendar(projectId, showFeedback) {
+  if (!APP.workHours) APP.workHours = {};
+
+  const projectsToSync = projectId
+    ? APP.projects.filter(p => p.id === projectId)
+    : APP.projects;
+
+  projectsToSync.forEach(p => {
+    // 同步主项目工时：按日期范围均摊
+    if (p.workHours > 0 && p.participants && p.participants.length > 0 && p.startDate && p.endDate) {
+      const start = new Date(p.startDate + 'T00:00:00');
+      const end = new Date(p.endDate + 'T00:00:00');
+      const days = Math.max(1, Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1);
+      const hoursPerDay = Math.round((p.workHours / days) * 100) / 100;
+
+      for (let d = 0; d < days; d++) {
+        const date = new Date(start);
+        date.setDate(date.getDate() + d);
+        const dateKey = date.getFullYear() + '-' + (date.getMonth() + 1).toString().padStart(2, '0') + '-' + date.getDate().toString().padStart(2, '0');
+
+        p.participants.forEach(pid => {
+          if (!APP.workHours[pid]) APP.workHours[pid] = {};
+          if (!APP.workHours[pid][dateKey]) APP.workHours[pid][dateKey] = [];
+
+          const existing = APP.workHours[pid][dateKey].find(e => e.projectId === p.id);
+          if (existing) {
+            existing.hours = hoursPerDay;
+          } else {
+            APP.workHours[pid][dateKey].push({
+              hours: hoursPerDay,
+              projectId: p.id,
+              note: ''
+            });
+          }
+        });
+      }
+    }
+
+    // 同步子项目工时
+    if (p.subProjects) {
+      p.subProjects.forEach(sp => {
+        if (sp.budget > 0 && sp.participants && sp.participants.length > 0 && sp.startDate && sp.endDate) {
+          const start = new Date(sp.startDate + 'T00:00:00');
+          const end = new Date(sp.endDate + 'T00:00:00');
+          const days = Math.max(1, Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1);
+          const hoursPerPersonDay = Math.round((sp.budget / days / (sp.participants.length || 1)) * 100) / 100;
+
+          for (let d = 0; d < days; d++) {
+            const date = new Date(start);
+            date.setDate(date.getDate() + d);
+            const dateKey = date.getFullYear() + '-' + (date.getMonth() + 1).toString().padStart(2, '0') + '-' + date.getDate().toString().padStart(2, '0');
+
+            sp.participants.forEach(pid => {
+              if (!APP.workHours[pid]) APP.workHours[pid] = {};
+              if (!APP.workHours[pid][dateKey]) APP.workHours[pid][dateKey] = [];
+
+              const existing = APP.workHours[pid][dateKey].find(e => e.projectId === sp.id);
+              if (existing) {
+                existing.hours = hoursPerPersonDay;
+              } else {
+                APP.workHours[pid][dateKey].push({
+                  hours: hoursPerPersonDay,
+                  projectId: sp.id,
+                  note: ''
+                });
+              }
+            });
+          }
+        }
+      });
+    }
+  });
+
+  save();
+  if (showFeedback) {
+    renderCalendarGrid();
+    showToast('项目工时已同步到日历');
+  }
+}
+
+// 构建项目+子项目下拉选项
+function buildProjectSelectOptions(selectedId) {
+  let options = '<option value="">-- 选择项目 --</option>';
+  APP.projects.forEach(p => {
+    options += `<option value="${p.id}" ${selectedId===p.id?'selected':''}>${escapeHtml(p.name)}（主项目）</option>`;
+    if (p.subProjects) {
+      p.subProjects.forEach(sp => {
+        options += `<option value="${sp.id}" ${selectedId===sp.id?'selected':''}>├ ${escapeHtml(p.name)} - ${escapeHtml(sp.name)}</option>`;
+      });
+    }
+  });
+  return options;
+}
+
+// 根据projectId查找项目信息（支持主项目和子项目）
+function findProjectById(projectId) {
+  if (!projectId) return null;
+  if (projectId.startsWith('sp_')) {
+    for (const p of APP.projects) {
+      if (!p.subProjects) continue;
+      const sp = p.subProjects.find(s => s.id === projectId);
+      if (sp) return { ...sp, parentId: p.id, parentName: p.name, isSub: true, workHoursField: sp.budget, projectType: 'sub' };
+    }
+  } else {
+    const p = APP.projects.find(pr => pr.id === projectId);
+    if (p) return { ...p, isSub: false, workHoursField: p.workHours, projectType: 'main' };
+  }
+  return null;
+}
+
+// 从项目详情页新增一条日历工时
+function addNewWorkHour(projectId) {
+  const p = getProject(projectId);
+  if (!p) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const allIds = [projectId];
+  if (p.subProjects) p.subProjects.forEach(sp => allIds.push(sp.id));
+
+  const personOps = `<option value="">请选择</option>` + APP.personnel.map(per => `<option value="${per.id}">${escapeHtml(per.name)}</option>`).join('');
+  const projOps = buildProjectSelectOptions(projectId);
+
+  document.getElementById('modalContainer').innerHTML = `
+    <div class="modal-overlay" onclick="closeModal(event)">
+      <div class="modal" onclick="event.stopPropagation()" style="max-width:500px">
+        <div class="modal-header">
+          <h3>新增工时 - ${escapeHtml(p.name)}</h3>
+          <button class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">人员 <span class="required">*</span></label>
+            <select class="form-input" id="newWhPerson">${personOps}</select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">日期 <span class="required">*</span></label>
+            <input type="date" class="form-input" id="newWhDate" value="${today}">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">开始日期</label>
+              <input type="date" class="form-input" id="newWhStartDate" value="${today}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">结束日期</label>
+              <input type="date" class="form-input" id="newWhEndDate" value="${today}">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">项目 <span class="required">*</span></label>
+            <select class="form-input" id="newWhProject">${projOps}</select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">工时（小时）<span class="required">*</span></label>
+            <input type="number" class="form-input" id="newWhHours" value="0" min="0" max="24" step="0.5">
+          </div>
+          <div class="form-group">
+            <label class="form-label">备注</label>
+            <input type="text" class="form-input" id="newWhNote" placeholder="备注（可选）">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" onclick="closeModal()">取消</button>
+          <button class="btn btn-primary" onclick="saveNewWorkHour('${projectId}')">保存</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// 保存从项目详情页新增的日历工时
+function saveNewWorkHour(projectId) {
+  const personId = document.getElementById('newWhPerson').value;
+  const dateKey = document.getElementById('newWhDate').value;
+  const selProjectId = document.getElementById('newWhProject').value;
+  const hours = parseFloat(document.getElementById('newWhHours').value) || 0;
+  const note = document.getElementById('newWhNote').value.trim();
+  const startDate = document.getElementById('newWhStartDate').value;
+  const endDate = document.getElementById('newWhEndDate').value;
+
+  if (!personId || !dateKey || !selProjectId) { alert('请填写人员、日期和项目'); return; }
+  if (hours <= 0) { alert('工时必须大于0'); return; }
+
+  if (!APP.workHours) APP.workHours = {};
+  if (!APP.workHours[personId]) APP.workHours[personId] = {};
+  if (!APP.workHours[personId][dateKey]) APP.workHours[personId][dateKey] = [];
+  const entries = APP.workHours[personId][dateKey];
+  entries.push({ hours, projectId: selProjectId, note, startDate, endDate });
+
+  save();
+  syncWorkHoursToProjects();
+  closeModal();
+  openProjectDetail(projectId);
+}
+
+// 从项目详情页删除某条日历工时（双向同步删除）
+function deleteCalendarWorkHour(personId, dateKey, projectId) {
+  if (!APP.workHours || !APP.workHours[personId] || !APP.workHours[personId][dateKey]) return;
+  const entries = APP.workHours[personId][dateKey];
+  if (!Array.isArray(entries)) return;
+  const idx = entries.findIndex(e => e.projectId === projectId);
+  if (idx === -1) return;
+  entries.splice(idx, 1);
+  if (entries.length === 0) delete APP.workHours[personId][dateKey];
+  if (Object.keys(APP.workHours[personId]).length === 0) delete APP.workHours[personId];
+  syncWorkHoursToProjects();
+  save();
+}
+
+// 收集某项目（含子项目）在日历中的所有工时明细
+function collectProjectWorkHours(projectId) {
+  const p = getProject(projectId);
+  if (!p) return [];
+  const allIds = [projectId];
+  if (p.subProjects) p.subProjects.forEach(sp => allIds.push(sp.id));
+  const items = [];
+  if (!APP.workHours) return items;
+  for (const personId in APP.workHours) {
+    for (const dateKey in APP.workHours[personId]) {
+      const entries = APP.workHours[personId][dateKey];
+      if (!Array.isArray(entries)) continue;
+      entries.forEach(entry => {
+        if (allIds.includes(entry.projectId)) {
+          const proj = findProjectById(entry.projectId);
+          items.push({
+            personId, dateKey, projectId: entry.projectId,
+            hours: entry.hours, note: entry.note || '',
+            startDate: entry.startDate || '', endDate: entry.endDate || '',
+            projectName: proj ? proj.name : entry.projectId
+          });
+        }
+      });
+    }
+  }
+  return items;
+}
+
+// ============ 权限管理 ============
+const PERM_DEFS = [
+  { key:'projects', label:'项目管理', subs:[{key:'projects:subprojects', label:'子项目管理'}] },
+  { key:'expenses', label:'报销管理', subs:[{key:'expenses:submit', label:'提交报销'},{key:'expenses:view_own', label:'查看自己报销'},{key:'expenses:approvals', label:'审批'}] },
+  { key:'salary', label:'工资统计', subs:[{key:'salary:own', label:'收入明细(只显示自己)'}] },
+  { key:'calendar', label:'成员工时日历', subs:[] },
+  { key:'permissions', label:'权限管理', subs:[] },
+  { key:'settings', label:'系统设置', subs:[] }
+];
+
+function buildPermChecks(permissions) {
+  return PERM_DEFS.map(def => {
+    const checked = permissions.includes(def.key);
+    let html = `<div class="perm-module">
+      <label class="perm-main"><input type="checkbox" data-key="${def.key}" ${checked?'checked':''}> ${def.label}</label>`;
+    if (!def.subs.length) return html + '</div>';
+    const subsHtml = def.subs.map(s => {
+      const sc = permissions.includes(s.key);
+      return `<label class="perm-sub"><input type="checkbox" data-key="${s.key}" ${sc?'checked':''}> ${s.label}</label>`;
+    }).join('');
+    return html + `<div class="perm-subs">${subsHtml}</div></div>`;
+  }).join('');
+}
+
+function renderPermissions() {
+  if (!hasAccess('permissions')) {
+    document.getElementById('content').innerHTML = '<div class="empty-state"><p>您没有权限访问此模块</p></div>';
+    return;
+  }
+
+  let html = `
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header">
+        <h3 style="font-size:16px">人员名单管理</h3>
+        <button class="btn btn-primary btn-sm" onclick="addPerson()">+ 添加人员</button>
+      </div>
+      <div class="card-body">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>姓名</th><th>角色</th><th>操作</th></tr></thead>
+            <tbody>
+              ${APP.personnel.map(p => {
+                const role = getRole(p.role);
+                const roleCls = { admin:'role-admin', manager:'role-manager', finance:'role-finance', staff:'role-staff' };
+                const resetBtn = APP.currentUser && APP.currentUser.role === 'admin'
+                  ? `<button class="btn btn-outline btn-sm" style="margin-left:6px" onclick="resetPassword('${p.id}')" title="重置为初始密码123456">重置密码</button>`
+                  : '';
+                return `<tr>
+                  <td><span contenteditable="true" onblur="updatePersonName('${p.id}', this.textContent)" style="border-bottom:1px dashed var(--gray-300);padding:2px 4px;outline:none" title="点击编辑名称">${escapeHtml(p.name)}</span></td>
+                  <td>
+                    <select class="form-select" style="width:140px" onchange="updatePersonRole('${p.id}', this.value)">
+                      ${APP.roles.map(r => `<option value="${r.id}" ${p.role===r.id?'selected':''}>${r.name}</option>`).join('')}
+                    </select>
+                  </td>
+                  <td><button class="btn btn-outline btn-sm" style="color:var(--danger)" onclick="deletePerson('${p.id}')">删除</button>${resetBtn}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header">
+        <h3 style="font-size:16px">角色权限配置</h3>
+        <button class="btn btn-primary btn-sm" onclick="addRole()">+ 添加角色</button>
+      </div>
+      <div class="card-body">
+        <div class="permission-grid">
+          ${APP.roles.map(r => `
+            <div class="permission-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <strong contenteditable="true" onblur="updateRoleName('${r.id}', this.textContent)" style="border-bottom:1px dashed var(--gray-300);padding:2px 4px;outline:none" title="点击编辑名称">${escapeHtml(r.name)}</strong>
+                ${r.id !== 'admin' ? `<button class="btn btn-outline btn-sm" style="color:var(--danger);font-size:11px" onclick="deleteRole('${r.id}')">删除</button>` : ''}
+              </div>
+              ${buildPermChecks(r.permissions)}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('content').innerHTML = html;
+  // bind checkbox events after DOM ready
+  document.querySelectorAll('.perm-module input[type=checkbox]').forEach(cb => {
+    cb.addEventListener('change', function() {
+      const roleCard = this.closest('.permission-card');
+      const roleIdx = Array.from(document.querySelectorAll('.permission-card')).indexOf(roleCard);
+      const role = APP.roles[roleIdx];
+      if (!role) return;
+      toggleRolePermission(role.id, this.dataset.key, this.checked);
+    });
+  });
+}
+
+function addPerson() {
+  const name = prompt('请输入人员姓名：');
+  if (!name || !name.trim()) return;
+  APP.personnel.push({
+    id: generateId('p'),
+    name: name.trim(),
+    role: 'staff',
+    password: '123456'
+  });
+  save();
+  renderPermissions();
+  showToast('人员已添加');
+}
+
+function updatePersonName(id, newName) {
+  const p = APP.personnel.find(x => x.id === id);
+  if (p && newName.trim()) { p.name = newName.trim(); save(); }
+}
+
+function updatePersonRole(id, newRole) {
+  const p = APP.personnel.find(x => x.id === id);
+  if (p) { p.role = newRole; save(); }
+}
+
+function deletePerson(id) {
+  if (!confirm('确定删除该人员？')) return;
+  APP.personnel = APP.personnel.filter(p => p.id !== id);
+  save();
+  renderPermissions();
+  showToast('人员已删除');
+}
+
+function addRole() {
+  const name = prompt('请输入角色名称：');
+  if (!name || !name.trim()) return;
+  const id = 'role_' + Date.now();
+  APP.roles.push({
+    id,
+    name: name.trim(),
+    permissions: ['calendar']
+  });
+  save();
+  renderPermissions();
+  showToast('角色已添加');
+}
+
+function toggleRolePermission(roleId, key, enabled) {
+  const r = APP.roles.find(x => x.id === roleId);
+  if (!r) return;
+  if (enabled) {
+    if (!r.permissions.includes(key)) r.permissions.push(key);
+    // auto-include parent module if sub-permission is enabled
+    if (key.includes(':')) {
+      const parent = key.split(':')[0];
+      if (!r.permissions.includes(parent)) r.permissions.push(parent);
+    }
+  } else {
+    r.permissions = r.permissions.filter(m => m !== key);
+    // auto-remove sub-permissions if parent module is disabled
+    if (!key.includes(':')) {
+      r.permissions = r.permissions.filter(m => !m.startsWith(key + ':'));
+    }
+  }
+  save();
+}
+
+function updateRoleName(id, newName) {
+  const r = APP.roles.find(x => x.id === id);
+  if (r && newName.trim()) { r.name = newName.trim(); save(); }
+}
+
+function deleteRole(id) {
+  if (!confirm('确定删除该角色？该角色下的人员将变为普通员工。')) return;
+  APP.roles = APP.roles.filter(r => r.id !== id);
+  APP.personnel.forEach(p => { if (p.role === id) p.role = 'staff'; });
+  save();
+  renderPermissions();
+  showToast('角色已删除');
+}
+
+// ============ 系统设置 ============
+function renderSettings() {
+  const dingtalk = APP.dingtalkConfig || {};
+  document.getElementById('content').innerHTML = `
+    <div style="max-width:640px;margin:0 auto">
+      <div style="background:#fff;border-radius:8px;box-shadow:var(--shadow);overflow:hidden">
+        <div style="padding:16px 20px;border-bottom:1px solid var(--gray-200);font-weight:600;font-size:15px">
+          <svg style="width:18px;height:18px;vertical-align:-3px;margin-right:6px" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-5l-4 2.5 4 2.5zm6 0l-4-2.5v-5l4 2.5z"/></svg>
+          钉钉集成配置
+        </div>
+        <div style="padding:20px">
+          <div style="margin-bottom:14px">
+            <label style="display:block;font-size:13px;font-weight:500;margin-bottom:4px;color:var(--gray-700)">AppKey</label>
+            <input id="cfgAppKey" type="text" value="${escapeHtml(dingtalk.appKey||'')}" placeholder="请输入钉钉应用AppKey" style="width:100%;padding:8px 12px;border:1px solid var(--gray-300);border-radius:6px;font-size:13px;outline:none;box-sizing:border-box">
+          </div>
+          <div style="margin-bottom:14px">
+            <label style="display:block;font-size:13px;font-weight:500;margin-bottom:4px;color:var(--gray-700)">AppSecret</label>
+            <input id="cfgAppSecret" type="password" value="${escapeHtml(dingtalk.appSecret||'')}" placeholder="请输入钉钉应用AppSecret" style="width:100%;padding:8px 12px;border:1px solid var(--gray-300);border-radius:6px;font-size:13px;outline:none;box-sizing:border-box">
+          </div>
+          <div style="margin-bottom:14px">
+            <label style="display:block;font-size:13px;font-weight:500;margin-bottom:4px;color:var(--gray-700)">AgentId</label>
+            <input id="cfgAgentId" type="text" value="${escapeHtml(dingtalk.agentId||'')}" placeholder="请输入钉钉应用AgentId" style="width:100%;padding:8px 12px;border:1px solid var(--gray-300);border-radius:6px;font-size:13px;outline:none;box-sizing:border-box">
+          </div>
+          <div style="margin-bottom:14px">
+            <label style="display:block;font-size:13px;font-weight:500;margin-bottom:4px;color:var(--gray-700)">CorpId</label>
+            <input id="cfgCorpId" type="text" value="${escapeHtml(dingtalk.corpId||'')}" placeholder="请输入钉钉企业CorpId" style="width:100%;padding:8px 12px;border:1px solid var(--gray-300);border-radius:6px;font-size:13px;outline:none;box-sizing:border-box">
+          </div>
+          <div style="display:flex;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--gray-100)">
+            <button class="btn btn-primary" onclick="saveDingtalkConfig()" style="font-size:14px;padding:8px 20px">保存配置</button>
+            <button class="btn btn-success" onclick="syncOrgStructure()" style="font-size:14px;padding:8px 20px">同步组织架构</button>
+          </div>
+          <div id="settingsMsg" style="margin-top:12px;font-size:13px"></div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function saveDingtalkConfig() {
+  const appKey = document.getElementById('cfgAppKey').value.trim();
+  const appSecret = document.getElementById('cfgAppSecret').value.trim();
+  const agentId = document.getElementById('cfgAgentId').value.trim();
+  const corpId = document.getElementById('cfgCorpId').value.trim();
+
+  if (!appKey && !appSecret && !agentId && !corpId) {
+    showSettingsMsg('请至少填写一项配置', 'error');
+    return;
+  }
+
+  APP.dingtalkConfig = { appKey, appSecret, agentId, corpId };
+  save();
+  showSettingsMsg('配置已保存', 'success');
+  showToast('钉钉配置已保存');
+}
+
+function syncOrgStructure() {
+  if (!APP.dingtalkConfig || (!APP.dingtalkConfig.appKey && !APP.dingtalkConfig.corpId)) {
+    showSettingsMsg('请先填写AppKey或CorpId等配置后再同步', 'error');
+    return;
+  }
+  showSettingsMsg('正在同步组织架构...', 'info');
+  setTimeout(() => {
+    showSettingsMsg('组织架构同步完成（模拟）', 'success');
+    showToast('组织架构同步完成');
+  }, 1500);
+}
+
+function showSettingsMsg(msg, type) {
+  const el = document.getElementById('settingsMsg');
+  const colors = { success:'var(--success)', error:'var(--danger)', info:'var(--info)' };
+  el.innerHTML = `<span style="color:${colors[type]||'var(--gray-600)'}">${escapeHtml(msg)}</span>`;
+}
+
+// ============ 通用函数 ============
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function navigateToProject(projectId) {
+  document.getElementById('modalContainer').innerHTML = '';
+  
+  // 支持子项目：如果是子项目ID，导航到父项目详情页
+  let targetId = projectId;
+  let subTargetId = null;
+  if (projectId.startsWith('sp_')) {
+    for (const p of APP.projects) {
+      if (p.subProjects && p.subProjects.find(s => s.id === projectId)) {
+        targetId = p.id;
+        subTargetId = projectId;
+        break;
+      }
+    }
+  }
+  
+  const p = getProject(targetId);
+  switchTab(p && p.archived ? 'archives' : 'projects');
+  setTimeout(() => {
+    openProjectDetail(targetId);
+    // 如果有子项目目标，延迟打开子项目详情
+    if (subTargetId) {
+      setTimeout(() => {
+        openSubProjectDetail(targetId, subTargetId, false);
+      }, 300);
+    }
+  }, 50);
+}
+
+function closeModal(e) {
+  if (e && e.target !== e.currentTarget) return;
+  document.getElementById('modalContainer').innerHTML = '';
+}
+
+// ============ 登录系统 ============
+function saveLoginSession(personId) {
+  localStorage.setItem('pm_login_person', personId);
+}
+
+function getLoginSession() {
+  return localStorage.getItem('pm_login_person');
+}
+
+function clearLoginSession() {
+  localStorage.removeItem('pm_login_person');
+}
+
+function handleLogin() {
+  const nameInput = document.getElementById('loginName').value.trim();
+  const passInput = document.getElementById('loginPass').value;
+  const errEl = document.getElementById('loginError');
+  errEl.style.display = 'none';
+
+  if (!nameInput || !passInput) {
+    errEl.textContent = '请输入姓名和密码';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  const person = APP.personnel.find(p => p.name === nameInput);
+  if (!person) {
+    errEl.textContent = '姓名不存在，请检查后重试';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  if (person.password !== passInput) {
+    errEl.textContent = '密码错误，请重试';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  APP.currentUser = { name: person.name, role: person.role };
+  saveLoginSession(person.id);
+  saveData();
+
+  document.getElementById('loginName').value = '';
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginOverlay').style.display = 'none';
+  updateUserUI();
+  filterNavByPermission();
+  navigateFirstAvailable();
+}
+
+function doLogout() {
+  APP.currentUser = null;
+  clearLoginSession();
+  document.getElementById('loginOverlay').style.display = 'flex';
+}
+
+function filterNavByPermission() {
+  const navMap = {
+    'nav-projects': 'projects',
+    'nav-archives': 'archives',
+    'nav-expenses': 'expenses',
+    'nav-salary': 'salary',
+    'nav-calendar': 'calendar',
+    'nav-permissions': 'permissions',
+    'nav-settings': 'settings'
+  };
+  Object.entries(navMap).forEach(([navId, module]) => {
+    const el = document.getElementById(navId);
+    if (!el) return;
+    const visible = hasAccess(module) || (module === 'salary' && hasAccess('salary:own'))
+      || (module === 'expenses' && (hasAccess('expenses:submit') || hasAccess('expenses:view_own') || hasAccess('expenses:approvals')));
+    if (visible) {
+      el.classList.remove('hidden-nav');
+    } else {
+      el.classList.add('hidden-nav');
+      el.classList.remove('active');
+    }
+  });
+}
+
+function navigateFirstAvailable() {
+  const tabs = ['projects','archives','expenses','salary','calendar','permissions','settings'];
+  const first = tabs.find(t => {
+    if (hasAccess(t)) return true;
+    if (t === 'salary' && hasAccess('salary:own')) return true;
+    if (t === 'expenses' && (hasAccess('expenses:submit') || hasAccess('expenses:view_own') || hasAccess('expenses:approvals'))) return true;
+    return false;
+  });
+  if (first) switchTab(first);
+}
+
+// ============ 修改密码 ============
+function showChangePassword() {
+  if (!APP.currentUser) return;
+  const html = `
+    <div class="modal-overlay" style="display:flex" id="pwdModalOverlay" onclick="closePwdModal(event)">
+      <div class="modal-card" onclick="event.stopPropagation()" style="max-width:420px">
+        <div class="modal-header">
+          <h3>修改密码</h3>
+          <button class="close-btn" onclick="closePwdModal()">&times;</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:14px;padding:20px 24px">
+          <input type="password" id="pwdCurrent" class="login-input" placeholder="当前密码">
+          <input type="password" id="pwdNew" class="login-input" placeholder="新密码">
+          <input type="password" id="pwdConfirm" class="login-input" placeholder="确认新密码">
+          <div id="pwdError" style="color:var(--danger);font-size:12px;display:none"></div>
+          <button class="btn btn-primary" onclick="doChangePassword()" style="width:100%">确认修改</button>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('modalContainer').innerHTML = html;
+}
+
+function closePwdModal(e) {
+  if (e && e.target !== e.currentTarget) return;
+  document.getElementById('modalContainer').innerHTML = '';
+}
+
+function doChangePassword() {
+  const current = document.getElementById('pwdCurrent').value;
+  const newPwd = document.getElementById('pwdNew').value;
+  const confirm = document.getElementById('pwdConfirm').value;
+  const errEl = document.getElementById('pwdError');
+  errEl.style.display = 'none';
+
+  const person = APP.personnel.find(p => p.name === APP.currentUser.name);
+  if (!person) {
+    errEl.textContent = '未找到用户信息';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  if (person.password !== current) {
+    errEl.textContent = '当前密码错误';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  if (!newPwd) {
+    errEl.textContent = '新密码不能为空';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  if (newPwd !== confirm) {
+    errEl.textContent = '两次输入的新密码不一致';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  if (newPwd === current) {
+    errEl.textContent = '新密码不能与当前密码相同';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  person.password = newPwd;
+  saveData();
+  document.getElementById('modalContainer').innerHTML = '';
+  showToast('密码修改成功');
+}
+
+// ============ 重置密码（管理员） ============
+function resetPassword(personId) {
+  if (APP.currentUser.role !== 'admin') return;
+  const person = APP.personnel.find(p => p.id === personId);
+  if (!person) return;
+  if (!confirm(`确定要将「${person.name}」的密码重置为 123456 吗？`)) return;
+  person.password = '123456';
+  saveData();
+  showToast(`已重置「${person.name}」的密码为 123456`);
+}
+
+// ============ 初始化 ============
+function init() {
+  const savedPersonId = getLoginSession();
+  if (savedPersonId) {
+    const person = APP.personnel.find(p => p.id === savedPersonId);
+    if (person) {
+      APP.currentUser = { name: person.name, role: person.role };
+      document.getElementById('loginOverlay').style.display = 'none';
+    } else {
+      APP.currentUser = null;
+    }
+  } else {
+    APP.currentUser = null;
+  }
+
+  updateDingtalkUI();
+  updateUserUI();
+  filterNavByPermission();
+  if (APP.currentUser) {
+    navigateFirstAvailable();
+  }
+}
+
+document.getElementById('logoutBtn').addEventListener('click', doLogout);
+document.getElementById('loginPass').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') handleLogin();
+});
+
+init();
+</script>
+<script id="app-data" type="application/json">{}</script>
+</body>
+</html>
